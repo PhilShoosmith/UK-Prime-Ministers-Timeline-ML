@@ -1,6 +1,7 @@
 import React from 'react';
 import { PrimeMinister } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
+import { getLocalizedPMName } from '../services/careerLocalizationService';
 import { Crown, BookOpen } from 'lucide-react';
 
 interface ReviewCardProps {
@@ -9,35 +10,46 @@ interface ReviewCardProps {
   onShowCareerTree?: (pm: PrimeMinister) => void;
 }
 
-const getPartyStyles = (party: string): { border: string; } => {
+const getPartyStyles = (party: string): { hoverBorder: string } => {
   const lowerCaseParty = party.toLowerCase();
-  if (lowerCaseParty.includes('conservative')) return { border: 'border-blue-500' };
-  if (lowerCaseParty.includes('labour')) return { border: 'border-red-500' };
-  if (lowerCaseParty.includes('liberal') || lowerCaseParty.includes('whig')) return { border: 'border-amber-500' };
-  if (lowerCaseParty.includes('tory')) return { border: 'border-sky-500' };
-  return { border: 'border-slate-600' };
+  if (lowerCaseParty.includes('conservative')) return { hoverBorder: 'hover:border-blue-500' };
+  if (lowerCaseParty.includes('labour')) return { hoverBorder: 'hover:border-red-500' };
+  if (lowerCaseParty.includes('liberal') || lowerCaseParty.includes('whig')) return { hoverBorder: 'hover:border-amber-500' };
+  if (lowerCaseParty.includes('tory')) return { hoverBorder: 'hover:border-sky-500' };
+  return { hoverBorder: 'hover:border-slate-600' };
 };
 
 const ReviewCard: React.FC<ReviewCardProps> = ({ primeMinister, onLearnMore, onShowCareerTree }) => {
   const { name, party, termStart, termEnd, context, contextFr, contextJa, contextEs, contextZh, contextAr, contextHi, imageUrl } = primeMinister;
   const styles = getPartyStyles(party);
   const { t, language } = useLanguage();
+  const localizedName = getLocalizedPMName(name, language);
   const termEndDisplay = termEnd ?? t('reviewCard.present');
   const displayContext = language === 'hi' && contextHi ? contextHi : (language === 'ar' && contextAr ? contextAr : (language === 'zh' && contextZh ? contextZh : (language === 'es' && contextEs ? contextEs : (language === 'ja' && contextJa ? contextJa : (language === 'fr' && contextFr ? contextFr : context)))));
+
+  const handleCardKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onLearnMore(primeMinister);
+    }
+  };
 
   return (
     <div 
       onClick={() => onLearnMore(primeMinister)}
-      className={`w-64 sm:w-72 h-[490px] sm:h-[530px] flex-shrink-0 bg-slate-900/90 backdrop-blur-md rounded-2xl shadow-xl border border-slate-700/70 hover:${styles.border} hover:shadow-2xl transition-all duration-300 p-2.5 sm:p-3 flex flex-col cursor-pointer group`}
+      onKeyDown={handleCardKeyDown}
+      tabIndex={0}
+      className={`w-64 sm:w-72 h-[490px] sm:h-[530px] flex-shrink-0 bg-slate-900/90 backdrop-blur-md rounded-2xl shadow-xl border border-slate-700/70 ${styles.hoverBorder} hover:shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 transition-all duration-300 p-2.5 sm:p-3 flex flex-col cursor-pointer group`}
       role="button"
-      aria-label={`Learn more about ${name}`}
+      aria-label={`${t('rag.title')}: ${localizedName}`}
     >
       {/* Picture - exactly two-thirds (66%) of the card height */}
       <div className="w-full h-[64%] sm:h-[66%] rounded-xl overflow-hidden bg-slate-800 shadow-md flex-shrink-0 relative">
         {imageUrl ? (
           <img
             src={imageUrl}
-            alt={`Portrait of ${name}`}
+            alt={localizedName}
             className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
             loading="lazy"
           />
@@ -52,7 +64,7 @@ const ReviewCard: React.FC<ReviewCardProps> = ({ primeMinister, onLearnMore, onS
       <div className="flex flex-col flex-grow min-h-0 justify-between pt-1.5 sm:pt-2">
         <div className="flex-shrink-0">
           <h3 className="text-sm sm:text-base font-bold text-white text-center leading-tight truncate px-1">
-            {name}
+            {localizedName}
           </h3>
           <p className="text-[11px] sm:text-xs font-medium text-amber-400 text-center font-mono mt-0.5">
             {termStart} - {termEndDisplay}
@@ -78,7 +90,7 @@ const ReviewCard: React.FC<ReviewCardProps> = ({ primeMinister, onLearnMore, onS
               onLearnMore(primeMinister);
             }}
             className="flex-1 py-1 sm:py-1.5 px-2 bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/40 hover:border-blue-400 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm"
-            title={`View detailed history of ${name}`}
+            title={`${t('rag.title')}: ${localizedName}`}
           >
             <BookOpen className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
             <span className="truncate">{t('rag.title')}</span>
@@ -90,7 +102,7 @@ const ReviewCard: React.FC<ReviewCardProps> = ({ primeMinister, onLearnMore, onS
               onShowCareerTree?.(primeMinister);
             }}
             className="flex-1 py-1 sm:py-1.5 px-2 bg-amber-600/20 hover:bg-amber-600/35 text-amber-300 border border-amber-500/40 hover:border-amber-400 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm"
-            title={`${t('career.careerBtn')}: ${name}`}
+            title={`${t('career.careerBtn')}: ${localizedName}`}
           >
             <Crown className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
             <span className="truncate">{t('career.careerBtn')}</span>

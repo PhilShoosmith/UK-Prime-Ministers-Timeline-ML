@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { Crown, GraduationCap, Milestone, Calendar, BookOpen, ExternalLink } from 'lucide-react';
 import { DetailedPMContent, GroundingSource } from '../services/detailedInfoService';
@@ -31,6 +31,18 @@ const getPartyBadgeStyle = (party?: string): string => {
 
 const RAGModal: React.FC<RAGModalProps> = ({ isOpen, isLoading, content, sources = [], onClose, onOpenCareerTree }) => {
   const { language, t } = useLanguage();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -85,7 +97,7 @@ const RAGModal: React.FC<RAGModalProps> = ({ isOpen, isLoading, content, sources
           <button 
             onClick={onClose} 
             className="text-slate-400 hover:text-white transition-colors text-3xl leading-none font-bold p-1 ml-2"
-            aria-label="Close"
+            aria-label={t('rag.close')}
           >
             &times;
           </button>

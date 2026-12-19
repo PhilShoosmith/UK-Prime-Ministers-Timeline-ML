@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { PrimeMinister } from '../types';
 import CoatOfArms from './CoatOfArms';
 import { useLanguage } from '../contexts/LanguageContext';
+import { getLocalizedPMName } from '../services/careerLocalizationService';
 import { Crown, BookOpen } from 'lucide-react';
 
 interface PrimeMinisterCardProps {
@@ -44,7 +45,7 @@ const PrimeMinisterCard: React.FC<PrimeMinisterCardProps> = ({
   compact,
   showButtons = true
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const portraitFileInputRef = useRef<HTMLInputElement>(null);
 
   if (!primeMinister) {
@@ -89,12 +90,24 @@ const PrimeMinisterCard: React.FC<PrimeMinisterCardProps> = ({
     durationDisplay = t('pmCard.yearsAndCounting').replace('{duration}', duration.toString()).replace('{s}', duration === 1 ? '' : 's');
   }
   
+  const localizedName = getLocalizedPMName(name, language);
+
+  const handleCardKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!onLearnMore || e.target !== e.currentTarget) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onLearnMore(primeMinister);
+    }
+  };
+
   return (
     <div 
       onClick={() => onLearnMore?.(primeMinister)}
-      className={`bg-slate-800 ${compact ? 'rounded-lg sm:rounded-xl p-1.5 sm:p-2.5 max-w-[190px] sm:max-w-[220px]' : 'rounded-xl sm:rounded-2xl p-3 sm:p-6 max-w-[250px] sm:max-w-sm'} shadow-lg sm:shadow-xl border border-slate-700 flex flex-col items-center w-full transform transition-all duration-300 hover:scale-105 ${styles.cardHover} ${onLearnMore ? 'cursor-pointer group' : ''}`}
+      onKeyDown={handleCardKeyDown}
+      tabIndex={onLearnMore ? 0 : undefined}
+      className={`bg-slate-800 ${compact ? 'rounded-lg sm:rounded-xl p-1.5 sm:p-2.5 max-w-[190px] sm:max-w-[220px]' : 'rounded-xl sm:rounded-2xl p-3 sm:p-6 max-w-[250px] sm:max-w-sm'} shadow-lg sm:shadow-xl border border-slate-700 flex flex-col items-center w-full transform transition-all duration-300 hover:scale-105 ${styles.cardHover} ${onLearnMore ? 'cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400' : ''}`}
       role={onLearnMore ? "button" : undefined}
-      aria-label={onLearnMore ? `View detailed history of ${name}` : undefined}
+      aria-label={onLearnMore ? `${t('rag.title')}: ${localizedName}` : undefined}
     >
       <div className={`bg-gradient-to-br from-gray-700 via-gray-800 to-black ${compact ? 'p-1 mb-1' : 'p-1.5 sm:p-2 mb-2 sm:mb-4'} rounded-lg shadow-lg w-full flex items-center justify-center`}>
         <div 
@@ -103,7 +116,7 @@ const PrimeMinisterCard: React.FC<PrimeMinisterCardProps> = ({
           {displayImageUrl ? (
             <img 
               src={displayImageUrl} 
-              alt={`Portrait of Prime Minister ${name}`} 
+              alt={localizedName} 
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               loading="lazy"
               key={displayImageUrl}
@@ -164,7 +177,7 @@ const PrimeMinisterCard: React.FC<PrimeMinisterCardProps> = ({
                     onLearnMore(primeMinister);
                   }}
                   className={`px-2 py-0.5 bg-blue-600/30 hover:bg-blue-600/50 text-blue-300 border border-blue-500/40 rounded-full ${compact ? 'text-[9px] sm:text-[10px]' : 'text-[11px] sm:text-xs'} font-semibold flex items-center gap-1 transition-all shadow-sm`}
-                  title={`View detailed history of ${name}`}
+                  title={`${t('rag.title')}: ${localizedName}`}
                 >
                   <BookOpen className="w-2.5 h-2.5 text-blue-400" />
                   <span>{t('rag.title')}</span>
@@ -178,7 +191,7 @@ const PrimeMinisterCard: React.FC<PrimeMinisterCardProps> = ({
                     onShowCareerTree(primeMinister);
                   }}
                   className={`px-2 py-0.5 bg-gradient-to-r from-amber-600/20 to-yellow-600/20 hover:from-amber-600/40 hover:to-yellow-600/40 text-amber-300 border border-amber-500/40 hover:border-amber-400 rounded-full ${compact ? 'text-[9px] sm:text-[10px]' : 'text-[11px] sm:text-xs'} font-semibold flex items-center gap-1 transition-all shadow-sm`}
-                  title={`${t('career.careerTreeBtn')}: ${name}`}
+                  title={`${t('career.careerTreeBtn')}: ${localizedName}`}
                 >
                   <Crown className="w-2.5 h-2.5 text-amber-400" />
                   <span>{t('career.careerTreeBtn')}</span>

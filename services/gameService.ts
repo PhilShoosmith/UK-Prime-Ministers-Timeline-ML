@@ -1,6 +1,6 @@
 
-import { PrimeMinister } from '../types';
-import { ROUNDS_PER_GAME } from '../constants';
+import { PrimeMinister, EraSelection } from '../types';
+import { ROUNDS_PER_GAME, getEraForTermStart } from '../constants';
 import andyBurnhamPortrait from '../src/assets/images/andy_burnham_portrait_1784578546880.jpg';
 
 // This file can be updated via the in-game admin panel.
@@ -57,14 +57,64 @@ export const allPrimeMinisters: PrimeMinister[] = [
 ];
 
 
-export const getGamePrimeMinisters = (sourcePMs: PrimeMinister[]): PrimeMinister[] => {
-  const shuffled = [...sourcePMs].sort(() => 0.5 - Math.random());
-  return shuffled.slice(0, ROUNDS_PER_GAME);
+export const getPMsForEra = (sourcePMs: PrimeMinister[], selectedEra: EraSelection): PrimeMinister[] => {
+  if (selectedEra === 'all') return sourcePMs;
+  return sourcePMs.filter(pm => getEraForTermStart(pm.termStart).name === selectedEra);
 };
 
-export const getSuccessorPrimeMinisters = (sourcePMs: PrimeMinister[]): PrimeMinister[] => {
-  // Exclude the last PM as they have no successor in the list
-  const eligiblePMs = sourcePMs.slice(0, -1);
-  const shuffled = [...eligiblePMs].sort(() => 0.5 - Math.random());
-  return shuffled.slice(0, ROUNDS_PER_GAME);
+export const getGamePrimeMinisters = (sourcePMs: PrimeMinister[], selectedEra: EraSelection = 'all'): PrimeMinister[] => {
+  const pool = getPMsForEra(sourcePMs, selectedEra);
+  const shuffled = [...pool].sort(() => 0.5 - Math.random());
+  return shuffled.slice(0, Math.min(ROUNDS_PER_GAME, pool.length));
+};
+
+export const getSuccessorPrimeMinisters = (sourcePMs: PrimeMinister[], selectedEra: EraSelection = 'all'): PrimeMinister[] => {
+  // Exclude the last PM in the full chronological list as they have no successor
+  const lastPMId = sourcePMs[sourcePMs.length - 1]?.id;
+  const pool = getPMsForEra(sourcePMs, selectedEra).filter(pm => pm.id !== lastPMId);
+  const shuffled = [...pool].sort(() => 0.5 - Math.random());
+  return shuffled.slice(0, Math.min(ROUNDS_PER_GAME, pool.length));
+};
+
+export const getSuccessorCandidatePool = (sourcePMs: PrimeMinister[], selectedEra: EraSelection): PrimeMinister[] => {
+  if (selectedEra === 'all') return sourcePMs;
+  const eraPMs = getPMsForEra(sourcePMs, selectedEra);
+  const candidateIds = new Set<number>(eraPMs.map(pm => pm.id));
+
+  // Ensure the immediate chronological successor of every PM in this era is selectable
+  eraPMs.forEach(pm => {
+    const idx = sourcePMs.findIndex(item => item.id === pm.id);
+    if (idx >= 0 && idx + 1 < sourcePMs.length) {
+      candidateIds.add(sourcePMs[idx + 1].id);
+    }
+  });
+
+  return sourcePMs.filter(pm => candidateIds.has(pm.id));
+};
+
+export const getFactDistractors = (
+  correctPM: PrimeMinister,
+  allPMs: PrimeMinister[],
+  selectedEra: EraSelection,
+  count: number = 3
+): PrimeMinister[] => {
+  if (selectedEra === 'all') {
+    const others = allPMs.filter(p => p.id !== correctPM.id);
+    return [...others].sort(() => Math.random() - 0.5).slice(0, count);
+  }
+
+  const sameEraOthers = getPMsForEra(allPMs, selectedEra).filter(p => p.id !== correctPM.id);
+  const shuffledSameEra = [...sameEraOthers].sort(() => Math.random() - 0.5);
+
+  if (shuffledSameEra.length >= count) {
+    return shuffledSameEra.slice(0, count);
+  }
+
+  // If the era has fewer than 4 PMs (e.g., Whig Ascendancy), pad with chronologically closest PMs
+  const chosenIds = new Set<number>([correctPM.id, ...shuffledSameEra.map(p => p.id)]);
+  const remaining = allPMs
+    .filter(p => !chosenIds.has(p.id))
+    .sort((a, b) => Math.abs(a.termStart - correctPM.termStart) - Math.abs(b.termStart - correctPM.termStart));
+
+  return [...shuffledSameEra, ...remaining.slice(0, count - shuffledSameEra.length)];
 };

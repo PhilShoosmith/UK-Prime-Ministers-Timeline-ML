@@ -1,27 +1,52 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Global default-deny safety net
     match /{document=**} {
       allow read, write: if false;
     }
 
     function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string &&
+             id.size() >= 8 &&
+             id.size() <= 128 &&
+             id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
     }
 
     function isValidHallOfFameEntry(data) {
-      return data.keys().hasAll(['name', 'score', 'time_left', 'game_mode', 'date']) &&
-             data.keys().size() == 5 &&
-             data.name is string && data.name.size() <= 100 &&
-             data.score is number &&
-             data.time_left is number &&
-             data.game_mode is string && (data.game_mode == 'year' || data.game_mode == 'pm' || data.game_mode == 'fact') &&
-             data.date is string;
+      return data.keys().hasAll(['name', 'score', 'time_left', 'game_mode', 'date', 'createdAt']) &&
+             data.keys().hasOnly(['name', 'score', 'time_left', 'game_mode', 'date', 'createdAt']) &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 15 &&
+             data.name.matches('^\\S(.*\\S)?$') &&
+             data.score is int &&
+             data.score >= 1 &&
+             data.score <= 10 &&
+             data.time_left is int &&
+             data.time_left >= 0 &&
+             data.time_left <= 300 &&
+             data.game_mode is string &&
+             data.game_mode in ['year', 'pm', 'fact'] &&
+             data.date is string &&
+             data.date.size() >= 10 &&
+             data.date.size() <= 40 &&
+             data.createdAt is timestamp &&
+             data.createdAt == request.time;
     }
 
     match /hall_of_fame/{entryId} {
-      allow read: if true; // Public leaderboard
-      allow create: if isValidId(entryId) && isValidHallOfFameEntry(request.resource.data);
+      // Public leaderboard reads with bounded list limit to prevent unbounded full-collection scraping
+      allow get: if isValidId(entryId);
+      allow list: if request.query.limit != null && request.query.limit <= 250;
+      // Immutable score submission validated strictly against blueprint boundaries
+      allow create: if isValidId(entryId) && isValidHallOfFameEntry(incoming());
+      allow update: if false;
+      allow delete: if false;
     }
   }
 }

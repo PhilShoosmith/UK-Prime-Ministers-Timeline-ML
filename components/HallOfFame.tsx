@@ -1,23 +1,35 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Leaderboards, GameMode } from '../types';
-import { Volume2, VolumeX, Trophy } from 'lucide-react';
+import { GameMode, HallOfFameEntry, LeaderboardTimeFilter } from '../types';
+import { Volume2, VolumeX, Trophy, Loader2, RefreshCw } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { fetchLeaderboard, parseEntryDate } from '../services/leaderboardService';
+import { ROUNDS_PER_GAME } from '../constants';
 import Confetti from './Confetti';
 
 interface HallOfFameProps {
-  leaderboards: Leaderboards;
   onBack: () => void;
   initialMode?: GameMode;
 }
 
-const HallOfFame: React.FC<HallOfFameProps> = ({ leaderboards, onBack, initialMode }) => {
+const HallOfFame: React.FC<HallOfFameProps> = ({ onBack, initialMode }) => {
   const [activeMode, setActiveMode] = useState<GameMode>(initialMode || 'fact');
-  const [timeFilter, setTimeFilter] = useState<'allTime' | 'lastMonth' | 'lastWeek'>('allTime');
+  const [timeFilter, setTimeFilter] = useState<LeaderboardTimeFilter>('allTime');
+  const [reloadNonce, setReloadNonce] = useState<number>(0);
+  const currentRequestKey = `${activeMode}:${timeFilter}:${reloadNonce}`;
+  const [fetchState, setFetchState] = useState<{
+    requestKey: string;
+    entries: HallOfFameEntry[];
+    error: boolean;
+  }>({ requestKey: '', entries: [], error: false });
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [isAudioSupported, setIsAudioSupported] = useState<boolean>(true);
   const [showConfetti, setShowConfetti] = useState<boolean>(true);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const { t } = useLanguage();
+
+  const isLoading = fetchState.requestKey !== currentRequestKey;
+  const loadError = !isLoading && fetchState.error;
+  const entries = isLoading ? [] : fetchState.entries;
 
   useEffect(() => {
     // Hide confetti after 6 seconds to clean up DOM
@@ -26,7 +38,29 @@ const HallOfFame: React.FC<HallOfFameProps> = ({ leaderboards, onBack, initialMo
   }, []);
 
   useEffect(() => {
+    let isCancelled = false;
+
+    fetchLeaderboard(activeMode, timeFilter, reloadNonce > 0)
+      .then((data) => {
+        if (!isCancelled) {
+          setFetchState({ requestKey: currentRequestKey, entries: data, error: false });
+        }
+      })
+      .catch(() => {
+        if (!isCancelled) {
+          setFetchState({ requestKey: currentRequestKey, entries: [], error: true });
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [activeMode, timeFilter, reloadNonce, currentRequestKey]);
+
+  useEffect(() => {
     let isMounted = true;
+    const savedPreference = localStorage.getItem('ukpm_bgm_enabled');
+    const shouldPlay = savedPreference !== 'false';
     
     // Create audio element in memory so it's not tied to the DOM
     const audio = new Audio();
@@ -38,19 +72,21 @@ const HallOfFame: React.FC<HallOfFameProps> = ({ leaderboards, onBack, initialMo
       audio.volume = 0.3;
       audioRef.current = audio;
       
-      const playPromise = audio.play();
-      if (playPromise !== undefined) {
-        playPromise.then(() => {
-          if (isMounted) setIsPlaying(true);
-        }).catch(e => {
-          if (e.name === 'NotSupportedError') {
-            if (isMounted) setTimeout(() => setIsAudioSupported(false), 0);
-            console.warn("Audio format is not supported in this browser.");
-          } else if (e.name !== 'AbortError') {
-            console.log("Audio autoplay prevented:", e);
-          }
-          if (isMounted) setTimeout(() => setIsPlaying(false), 0);
-        });
+      if (shouldPlay) {
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+          playPromise.then(() => {
+            if (isMounted) setIsPlaying(true);
+          }).catch(e => {
+            if (e.name === 'NotSupportedError') {
+              if (isMounted) setTimeout(() => setIsAudioSupported(false), 0);
+              console.warn("Audio format is not supported in this browser.");
+            } else if (e.name !== 'AbortError') {
+              console.log("Audio autoplay prevented:", e);
+            }
+            if (isMounted) setTimeout(() => setIsPlaying(false), 0);
+          });
+        }
       }
     } else {
       if (isMounted) setTimeout(() => setIsAudioSupported(false), 0);
@@ -72,8 +108,12 @@ const HallOfFame: React.FC<HallOfFameProps> = ({ leaderboards, onBack, initialMo
       if (isPlaying) {
         audioRef.current.pause();
         setIsPlaying(false);
+        localStorage.setItem('ukpm_bgm_enabled', 'false');
       } else {
-        audioRef.current.play().then(() => setIsPlaying(true)).catch(e => console.error(e));
+        audioRef.current.play().then(() => {
+          setIsPlaying(true);
+          localStorage.setItem('ukpm_bgm_enabled', 'true');
+        }).catch(e => console.error(e));
       }
     }
   };
@@ -83,33 +123,6 @@ const HallOfFame: React.FC<HallOfFameProps> = ({ leaderboards, onBack, initialMo
     year: t('hof.mode.year'),
     pm: t('hof.mode.pm')
   };
-
-  const parseDate = (dateStr: string) => {
-    let d = new Date(dateStr);
-    if (!isNaN(d.getTime())) return d;
-    const parts = dateStr.split('/');
-    if (parts.length === 3) {
-      d = new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
-      if (!isNaN(d.getTime())) return d;
-    }
-    return new Date(0);
-  };
-
-  const filteredEntries = leaderboards[activeMode].filter(entry => {
-    if (timeFilter === 'allTime') return true;
-    const entryDate = parseDate(entry.date);
-    if (entryDate.getTime() === 0) return true; // keep unparseable to be safe
-    const timeLimit = new Date();
-    if (timeFilter === 'lastWeek') {
-      timeLimit.setDate(timeLimit.getDate() - 7);
-    } else if (timeFilter === 'lastMonth') {
-      timeLimit.setMonth(timeLimit.getMonth() - 1);
-    }
-    timeLimit.setHours(0, 0, 0, 0);
-    return entryDate.getTime() >= timeLimit.getTime();
-  });
-
-  const entries = filteredEntries;
 
   return (
     <div className="w-full h-screen flex flex-col items-center justify-center p-2 sm:p-4 bg-slate-900 overflow-hidden">
@@ -147,9 +160,11 @@ const HallOfFame: React.FC<HallOfFameProps> = ({ leaderboards, onBack, initialMo
               </button>
               {isAudioSupported && (
                 <button 
+                  type="button"
                   onClick={toggleAudio}
                   className="p-1 sm:p-2 bg-slate-700/50 hover:bg-slate-600 rounded-full text-slate-300 transition-colors"
-                  title={isPlaying ? "Mute Music" : "Play Music"}
+                  title={isPlaying ? t('start.musicMute') : t('start.musicPlay')}
+                  aria-label={isPlaying ? t('start.musicMute') : t('start.musicPlay')}
                 >
                   {isPlaying ? <Volume2 size={15} className="sm:w-5 sm:h-5" /> : <VolumeX size={15} className="sm:w-5 sm:h-5" />}
                 </button>
@@ -187,27 +202,46 @@ const HallOfFame: React.FC<HallOfFameProps> = ({ leaderboards, onBack, initialMo
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-700/30">
-              {entries.length > 0 ? entries.map((entry, idx) => (
-                <tr key={idx} className={`group ${idx < 3 ? 'text-amber-200 font-bold' : 'text-slate-300'}`}>
+              {isLoading ? (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center text-slate-400 text-xs sm:text-sm">
+                    <div className="inline-flex items-center gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+                      <span>{t('hof.loading')}</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : loadError ? (
+                <tr>
+                  <td colSpan={5} className="py-10 text-center">
+                    <p className="text-red-400 text-xs sm:text-sm mb-3">{t('hof.error')}</p>
+                    <button
+                      type="button"
+                      onClick={() => setReloadNonce((n) => n + 1)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>{t('hof.retry')}</span>
+                    </button>
+                  </td>
+                </tr>
+              ) : entries.length > 0 ? entries.map((entry, idx) => (
+                <tr key={entry.id || idx} className={`group ${idx < 3 ? 'text-amber-200 font-bold' : 'text-slate-300'}`}>
                   <td className="py-2.5 sm:py-3 pl-1 sm:pl-2 text-xs sm:text-sm">
                     {idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`}
                   </td>
                   <td className="py-2.5 sm:py-3 truncate text-xs sm:text-sm font-medium">{entry.name}</td>
                   <td className="py-2.5 sm:py-3 text-center">
-                    <span className="px-1.5 py-0.5 bg-green-900/30 text-green-400 rounded border border-green-800/50 text-[10px] sm:text-xs font-semibold whitespace-nowrap">
-                      {entry.score}/10
+                    <span className="px-1.5 py-0.5 bg-green-900/30 text-green-400 rounded border border-green-800/50 text-[10px] sm:text-xs font-semibold whitespace-nowrap tabular-nums">
+                      {entry.score}/{ROUNDS_PER_GAME}
                     </span>
                   </td>
-                  <td className="py-2.5 sm:py-3 text-center font-mono text-blue-400 text-xs sm:text-sm whitespace-nowrap">{entry.timeLeft}s</td>
-                  <td className="py-2.5 sm:py-3 text-right text-[10px] sm:text-xs text-slate-400 sm:text-slate-500 pr-1 sm:pr-2 whitespace-nowrap font-mono">
+                  <td className="py-2.5 sm:py-3 text-center font-mono tabular-nums text-blue-400 text-xs sm:text-sm whitespace-nowrap">{entry.timeLeft}s</td>
+                  <td className="py-2.5 sm:py-3 text-right text-[10px] sm:text-xs text-slate-400 sm:text-slate-500 pr-1 sm:pr-2 whitespace-nowrap font-mono tabular-nums">
                     {(() => {
-                      try {
-                        const d = new Date(entry.date);
-                        if (isNaN(d.getTime())) return entry.date;
-                        return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-                      } catch {
-                        return entry.date;
-                      }
+                      const d = parseEntryDate(entry.date);
+                      if (!d) return entry.date;
+                      return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
                     })()}
                   </td>
                 </tr>

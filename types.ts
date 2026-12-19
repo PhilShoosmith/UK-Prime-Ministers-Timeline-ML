@@ -20,11 +20,15 @@ export type GameState = 'start' | 'playing' | 'feedback' | 'end' | 'review' | 'p
 
 export type GameMode = 'year' | 'pm' | 'fact';
 
+export type LeaderboardTimeFilter = 'allTime' | 'lastMonth' | 'lastWeek';
+
 export interface HallOfFameEntry {
+  id?: string;
   name: string;
   score: number;
   timeLeft: number;
   date: string;
+  createdAtMs?: number;
 }
 
 export interface Leaderboards {
@@ -58,3 +62,40 @@ export interface LastFactGuess {
 }
 
 export type AnyLastGuess = LastYearGuess | LastPMGuess | LastFactGuess;
+
+export type EraSelection = 'all' | string;
+
+export interface RoundResult {
+  roundNumber: number;
+  primeMinister: PrimeMinister;
+  guess: AnyLastGuess;
+  timeRemaining: number;
+  eraName: string;
+}
+
+export interface ModePersonalBest {
+  bestScore: number;
+  bestScoreTotal: number;
+  bestAccuracy: number;
+  bestTimeLeft: number;
+  gamesPlayed: number;
+}
+
+export interface EraMasteryRecord {
+  answered: number;
+  correct: number;
+  masteredPmIds: number[];
+  bestRunAccuracy: number;
+  eraGamesPlayed: number;
+}
+
+export interface PlayerProgress {
+  totalGamesPlayed: number;
+  totalRoundsAnswered: number;
+  totalCorrect: number;
+  currentStreak: number;
+  bestStreak: number;
+  lastPlayedAt: string | null;
+  modeBests: Record<GameMode, ModePersonalBest>;
+  eraMastery: Record<string, EraMasteryRecord>;
+}

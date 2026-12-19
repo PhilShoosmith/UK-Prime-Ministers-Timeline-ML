@@ -2,22 +2,48 @@
   "entities": {
     "HallOfFameEntry": {
       "title": "Hall of Fame Entry",
-      "description": "An entry in the leaderboard.",
+      "description": "An immutable leaderboard score record for a completed 10-round game.",
       "type": "object",
       "properties": {
-        "name": { "type": "string", "maxLength": 100 },
-        "score": { "type": "number" },
-        "time_left": { "type": "number" },
-        "game_mode": { "type": "string", "enum": ["year", "pm", "fact"] },
-        "date": { "type": "string" }
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 15,
+          "pattern": "^\\S(.*\\S)?$",
+          "description": "Trimmed player display name (1-15 characters, no leading/trailing whitespace)."
+        },
+        "score": {
+          "type": "number",
+          "description": "Number of correct answers (integer between 1 and 10)."
+        },
+        "time_left": {
+          "type": "number",
+          "description": "Total remaining seconds across all rounds (integer between 0 and 300)."
+        },
+        "game_mode": {
+          "type": "string",
+          "enum": ["year", "pm", "fact"],
+          "description": "The game mode for this leaderboard entry."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40,
+          "description": "ISO-8601 timestamp string of when the score was saved."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned Firestore timestamp (must match request.time) for timeframe queries."
+        }
       },
-      "required": ["name", "score", "time_left", "game_mode", "date"]
+      "required": ["name", "score", "time_left", "game_mode", "date", "createdAt"]
     }
   },
   "firestore": {
     "hall_of_fame/{entryId}": {
       "schema": "HallOfFameEntry",
-      "description": "Leaderboard entries."
+      "description": "Public immutable leaderboard entries, read via bounded queries."
     }
   }
 }

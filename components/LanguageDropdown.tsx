@@ -76,10 +76,21 @@ const IndiaFlag = () => (
   </svg>
 );
 
+const LANGUAGE_OPTIONS = [
+  { code: 'en', label: 'English', Flag: UKFlag },
+  { code: 'zh', label: '中文', Flag: ChinaFlag },
+  { code: 'hi', label: 'हिन्दी', Flag: IndiaFlag },
+  { code: 'es', label: 'Español', Flag: SpainFlag },
+  { code: 'ar', label: 'العربية', Flag: UAEFlag },
+  { code: 'fr', label: 'Français', Flag: FranceFlag },
+  { code: 'ja', label: '日本語', Flag: JapanFlag },
+] as const;
+
 const LanguageDropdown: React.FC = () => {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -87,66 +98,65 @@ const LanguageDropdown: React.FC = () => {
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && isOpen) {
+        setIsOpen(false);
+        triggerButtonRef.current?.focus();
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
+  const currentOption = LANGUAGE_OPTIONS.find((opt) => opt.code === language) || LANGUAGE_OPTIONS[0];
+  const CurrentFlag = currentOption.Flag;
 
   return (
     <div className="relative" ref={dropdownRef}>
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        ref={triggerButtonRef}
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-label={t('lang.select')}
         className="flex items-center justify-between w-36 bg-slate-800/80 backdrop-blur-md text-white rounded-lg px-3 py-2 text-sm font-medium border border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-lg cursor-pointer hover:bg-slate-700 transition-colors"
       >
         <span className="flex items-center">
-          {language === 'en' ? <><UKFlag /> English</> : language === 'fr' ? <><FranceFlag /> Français</> : language === 'ja' ? <><JapanFlag /> 日本語</> : language === 'es' ? <><SpainFlag /> Español</> : language === 'zh' ? <><ChinaFlag /> 中文</> : language === 'ar' ? <><UAEFlag /> العربية</> : <><IndiaFlag /> हिन्दी</>}
+          <CurrentFlag /> {currentOption.label}
         </span>
-        <svg className={`w-4 h-4 ml-2 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+        <svg aria-hidden="true" className={`w-4 h-4 ml-2 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
       </button>
 
       {isOpen && (
-        <div className="absolute top-full right-0 mt-1 w-36 bg-slate-800 border border-slate-600 rounded-lg shadow-xl overflow-hidden z-50">
-          <button
-            onClick={() => { setLanguage('en'); setIsOpen(false); }}
-            className={`flex items-center w-full px-3 py-2 text-sm text-left hover:bg-slate-700 transition-colors ${language === 'en' ? 'bg-slate-700/50 text-blue-400' : 'text-white'}`}
-          >
-            <UKFlag /> English
-          </button>
-          <button
-            onClick={() => { setLanguage('zh'); setIsOpen(false); }}
-            className={`flex items-center w-full px-3 py-2 text-sm text-left hover:bg-slate-700 transition-colors ${language === 'zh' ? 'bg-slate-700/50 text-blue-400' : 'text-white'}`}
-          >
-            <ChinaFlag /> 中文
-          </button>
-          <button
-            onClick={() => { setLanguage('hi'); setIsOpen(false); }}
-            className={`flex items-center w-full px-3 py-2 text-sm text-left hover:bg-slate-700 transition-colors ${language === 'hi' ? 'bg-slate-700/50 text-blue-400' : 'text-white'}`}
-          >
-            <IndiaFlag /> हिन्दी
-          </button>
-          <button
-            onClick={() => { setLanguage('es'); setIsOpen(false); }}
-            className={`flex items-center w-full px-3 py-2 text-sm text-left hover:bg-slate-700 transition-colors ${language === 'es' ? 'bg-slate-700/50 text-blue-400' : 'text-white'}`}
-          >
-            <SpainFlag /> Español
-          </button>
-          <button
-            onClick={() => { setLanguage('ar'); setIsOpen(false); }}
-            className={`flex items-center w-full px-3 py-2 text-sm text-left hover:bg-slate-700 transition-colors ${language === 'ar' ? 'bg-slate-700/50 text-blue-400' : 'text-white'}`}
-          >
-            <UAEFlag /> العربية
-          </button>
-          <button
-            onClick={() => { setLanguage('fr'); setIsOpen(false); }}
-            className={`flex items-center w-full px-3 py-2 text-sm text-left hover:bg-slate-700 transition-colors ${language === 'fr' ? 'bg-slate-700/50 text-blue-400' : 'text-white'}`}
-          >
-            <FranceFlag /> Français
-          </button>
-          <button
-            onClick={() => { setLanguage('ja'); setIsOpen(false); }}
-            className={`flex items-center w-full px-3 py-2 text-sm text-left hover:bg-slate-700 transition-colors ${language === 'ja' ? 'bg-slate-700/50 text-blue-400' : 'text-white'}`}
-          >
-            <JapanFlag /> 日本語
-          </button>
+        <div
+          role="listbox"
+          aria-label={t('lang.select')}
+          className="absolute top-full right-0 mt-1 w-36 bg-slate-800 border border-slate-600 rounded-lg shadow-xl overflow-hidden z-50"
+        >
+          {LANGUAGE_OPTIONS.map(({ code, label, Flag }) => {
+            const isSelected = language === code;
+            return (
+              <button
+                key={code}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                onClick={() => {
+                  setLanguage(code);
+                  setIsOpen(false);
+                  triggerButtonRef.current?.focus();
+                }}
+                className={`flex items-center w-full px-3 py-2 text-sm text-left hover:bg-slate-700 focus:bg-slate-700 focus:outline-none transition-colors ${isSelected ? 'bg-slate-700/50 text-blue-400' : 'text-white'}`}
+              >
+                <Flag /> {label}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

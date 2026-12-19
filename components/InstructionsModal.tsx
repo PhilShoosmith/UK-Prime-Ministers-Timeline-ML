@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import HistoricalTimelinesApps from './HistoricalTimelinesApps';
 
@@ -10,24 +10,41 @@ interface InstructionsModalProps {
 const InstructionsModal: React.FC<InstructionsModalProps> = ({ isOpen, onClose }) => {
   const { t } = useLanguage();
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
     <div 
       className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-fade-in" 
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="instructions-modal-title"
     >
       <div 
         className="bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl max-w-2xl w-full flex flex-col animate-scale-in my-6" 
         onClick={e => e.stopPropagation()}
       >
         <header className="p-6 border-b border-slate-700 flex justify-between items-center">
-          <h2 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
+          <h2 id="instructions-modal-title" className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
             {t('inst.title')}
           </h2>
           <button 
+            type="button"
             onClick={onClose} 
             className="text-slate-400 hover:text-white transition-colors text-3xl leading-none font-bold"
+            aria-label={t('rag.close')}
           >
             &times;
           </button>

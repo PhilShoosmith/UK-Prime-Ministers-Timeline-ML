@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { POLITICAL_ERAS } from '../constants';
 import { useLanguage } from '../contexts/LanguageContext';
+import { getLocalizedEraName } from '../services/careerLocalizationService';
 
 export interface SearchFilters {
   name: string;
@@ -18,7 +19,7 @@ interface SearchPopupProps {
 
 const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose, onApplyFilters, initialFilters }) => {
   const [filters, setFilters] = useState<SearchFilters>(initialFilters);
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   useEffect(() => {
     if (isOpen) {
@@ -26,9 +27,22 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose, onApplyFilte
     }
   }, [isOpen, initialFilters]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
-  const handleApply = () => {
+  const handleApply = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     onApplyFilters(filters);
     onClose();
   };
@@ -53,7 +67,8 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose, onApplyFilte
       aria-modal="true"
       aria-labelledby="search-popup-title"
     >
-      <div
+      <form
+        onSubmit={handleApply}
         className="bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl max-w-md w-full flex flex-col animate-scale-in"
         onClick={e => e.stopPropagation()}
       >
@@ -62,9 +77,10 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose, onApplyFilte
             {t('search.title')}
           </h2>
           <button
+            type="button"
             onClick={onClose}
             className="text-slate-400 hover:text-white transition-colors text-3xl leading-none font-bold"
-            aria-label="Close"
+            aria-label={t('rag.close')}
           >
             &times;
           </button>
@@ -120,26 +136,27 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose, onApplyFilte
             >
               <option value="">{t('search.allPeriods')}</option>
               {POLITICAL_ERAS.map(era => (
-                <option key={era.name} value={era.name}>{era.name}</option>
+                <option key={era.name} value={era.name}>{getLocalizedEraName(era.name, language)}</option>
               ))}
             </select>
           </div>
         </div>
         <footer className="p-4 flex justify-between items-center border-t border-slate-700">
           <button
+            type="button"
             onClick={handleClear}
             className="px-6 py-2 bg-slate-600 text-white font-semibold rounded-lg hover:bg-slate-700 transition-colors duration-300 ease-in-out shadow-md focus:outline-none focus:ring-4 focus:ring-slate-500/50"
           >
             {t('search.clear')}
           </button>
           <button
-            onClick={handleApply}
+            type="submit"
             className="px-6 py-2 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-500/50"
           >
             {t('search.apply')}
           </button>
         </footer>
-      </div>
+      </form>
     </div>
   );
 };

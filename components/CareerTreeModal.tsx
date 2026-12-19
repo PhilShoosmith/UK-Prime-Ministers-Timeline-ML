@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { PrimeMinister } from '../types';
 import { pmCareerTrees, CareerNode } from '../data/pmCareerTrees';
 import { tenureHighlightsData } from '../data/tenureHighlightsData';
@@ -170,6 +170,18 @@ export const CareerTreeModal: React.FC<CareerTreeModalProps> = ({
     return getLocalizedTenureHighlights(rawTenureHighlights, language);
   }, [rawTenureHighlights, language]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !primeMinister || !careerData) return null;
 
   const partyStyle = getPartyStyles(primeMinister.party);
@@ -191,7 +203,7 @@ export const CareerTreeModal: React.FC<CareerTreeModalProps> = ({
           <button
             onClick={onClose}
             className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-full transition-colors focus:outline-none"
-            aria-label="Close modal"
+            aria-label={t('rag.close')}
           >
             <X className="w-5 h-5" />
           </button>

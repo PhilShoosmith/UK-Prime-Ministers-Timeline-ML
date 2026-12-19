@@ -15,7 +15,7 @@ const TermsOfService: React.FC<TermsOfServiceProps> = ({ onBack }) => {
             <button
                 onClick={onBack}
                 className="text-slate-400 hover:text-white transition-colors text-2xl leading-none font-bold"
-                aria-label="Close"
+                aria-label={t('rag.close')}
               >
                 &times;
               </button>

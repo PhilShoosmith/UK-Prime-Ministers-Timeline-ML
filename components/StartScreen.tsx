@@ -1,14 +1,20 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { RotateCw, Volume2, VolumeX } from 'lucide-react';
-import { PrimeMinister, GameMode } from '../types';
+import { RotateCw, Volume2, VolumeX, BarChart3, Flame, ChevronDown } from 'lucide-react';
+import { PrimeMinister, GameMode, EraSelection, PlayerProgress } from '../types';
+import { POLITICAL_ERAS, ROUNDS_PER_GAME, getEraRulesConfig } from '../constants';
 import { useLanguage } from '../contexts/LanguageContext';
 import LanguageDropdown from './LanguageDropdown';
 
-import { allPrimeMinisters } from '../services/gameService';
+import { allPrimeMinisters, getPMsForEra } from '../services/gameService';
+import { getLocalizedPMName, getLocalizedEraName } from '../services/careerLocalizationService';
 
 interface StartScreenProps {
   onStart: (mode: GameMode) => void;
   pms: PrimeMinister[];
+  selectedEra: EraSelection;
+  onSelectEra: (era: EraSelection) => void;
+  progress: PlayerProgress;
+  onShowProgress: () => void;
   onShowInstructions: () => void;
   onReview: () => void;
   onShowPrivacy: () => void;
@@ -27,9 +33,27 @@ const getLocalizedFact = (pm: PrimeMinister, lang: string): string => {
   return canonical.context || pm.context;
 };
 
-const StartScreen: React.FC<StartScreenProps> = ({ onStart, pms, onShowInstructions, onReview, onShowPrivacy, onShowTerms, onShowHallOfFame }) => {
+const StartScreen: React.FC<StartScreenProps> = ({
+  onStart,
+  pms,
+  selectedEra,
+  onSelectEra,
+  progress,
+  onShowProgress,
+  onShowInstructions,
+  onReview,
+  onShowPrivacy,
+  onShowTerms,
+  onShowHallOfFame,
+}) => {
   const { t, language } = useLanguage();
   const [refreshedPmId, setRefreshedPmId] = useState<number | null>(null);
+
+  const eraConfig = useMemo(() => getEraRulesConfig(selectedEra), [selectedEra]);
+  const eraRoundCount = useMemo(() => {
+    const pool = getPMsForEra(pms, selectedEra);
+    return Math.min(ROUNDS_PER_GAME, pool.length);
+  }, [pms, selectedEra]);
 
   const defaultDailyPmId = useMemo(() => {
     const list = allPrimeMinisters.length > 0 ? allPrimeMinisters : pms;
@@ -178,14 +202,14 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, pms, onShowInstructi
           {isPlaying ? (
             <>
               <Volume2 className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 group-hover:scale-110 transition-transform" />
-              <span className="text-xs font-medium text-emerald-400">
+              <span className="hidden sm:inline text-xs font-medium text-emerald-400">
                 Pachelbel - Canon
               </span>
             </>
           ) : (
             <>
               <VolumeX className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 group-hover:scale-110 transition-transform" />
-              <span className="text-xs font-medium text-slate-400">
+              <span className="hidden sm:inline text-xs font-medium text-slate-400">
                 Pachelbel - Canon
               </span>
             </>
@@ -219,25 +243,68 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, pms, onShowInstructi
       <div className="flex-grow"></div>
 
       {/* Main Content Card */}
-      <div className="relative text-center p-4 sm:p-8 bg-slate-800/80 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-700 max-w-lg w-full mx-auto z-10 mt-14 sm:mt-20 mb-4 sm:mb-8">
-        <h1 className="text-3xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 mb-1 sm:mb-2 animate-fade-in-up mt-2 sm:mt-4">
+      <div className="relative text-center p-4 sm:p-7 bg-slate-800/80 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-700 max-w-xl w-full mx-auto z-10 mt-14 sm:mt-20 mb-4 sm:mb-6">
+        <h1 className="text-3xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 mb-1 sm:mb-2 animate-fade-in-up mt-1 sm:mt-2">
           {t('start.title')}
         </h1>
-        <p className="text-sm sm:text-lg text-slate-300 mb-4 sm:mb-8 animate-fade-in-up animation-delay-200">
+        <p className="text-sm sm:text-base text-slate-300 mb-4 sm:mb-5 animate-fade-in-up animation-delay-200">
           {t('start.subtitle')}
         </p>
-        <div className="grid grid-cols-2 gap-3 sm:gap-6 animate-fade-in-up animation-delay-400">
+
+        {/* Historical Era Selector */}
+        <div className="mb-4 sm:mb-6 text-left bg-slate-900/55 border border-slate-700/70 rounded-xl p-2.5 sm:p-3 animate-fade-in-up animation-delay-200">
+          <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+            <label htmlFor="historical-era-select" className="text-xs font-semibold text-slate-300">
+              {t('era.choose')}
+            </label>
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono tabular-nums">
+              <span>{t('era.rounds').replace('{count}', String(eraRoundCount))}</span>
+              <span aria-hidden="true">·</span>
+              <span>{t('era.timerSpec').replace('{seconds}', String(eraConfig.roundDuration))}</span>
+              <span aria-hidden="true">·</span>
+              <span>{t('era.toleranceSpec').replace('{years}', String(eraConfig.yearTolerance))}</span>
+            </div>
+          </div>
+          <div className="relative">
+            <select
+              id="historical-era-select"
+              value={selectedEra}
+              onChange={(e) => onSelectEra(e.target.value as EraSelection)}
+              className="w-full appearance-none bg-slate-800/90 hover:bg-slate-800 text-white text-sm font-medium rounded-lg pl-3 pr-9 py-2.5 border border-slate-600/90 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-400 transition-colors cursor-pointer"
+            >
+              <option value="all" className="bg-slate-900 text-white">
+                {`${t('era.all')} (1721-${t('pmCard.present')} : ${getPMsForEra(pms, 'all').length})`}
+              </option>
+              {POLITICAL_ERAS.map((era) => {
+                const pmCount = getPMsForEra(pms, era.name).length;
+                return (
+                  <option key={era.name} value={era.name} className="bg-slate-900 text-white">
+                    {`${getLocalizedEraName(era.name, language)} (${era.start}-${era.end === 2030 ? t('pmCard.present') : era.end} : ${pmCount})`}
+                  </option>
+                );
+              })}
+            </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 animate-fade-in-up animation-delay-400">
             {/* Left Column */}
-            <div className="flex flex-col space-y-2 sm:space-y-4">
-                <h2 className="text-lg sm:text-2xl font-bold text-yellow-400 mb-1 sm:mb-2">{t('start.learn')}</h2>
+            <div className="flex flex-col space-y-2 sm:space-y-3">
+                <h2 className="text-lg sm:text-2xl font-bold text-yellow-400 mb-0.5 sm:mb-1">{t('start.learn')}</h2>
                  <button
+                    type="button"
                     onClick={onShowInstructions}
                     className="w-full flex-1 px-3 sm:px-5 py-2 sm:py-3 bg-yellow-400 text-black font-bold rounded-lg hover:bg-yellow-500 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-yellow-500/50 text-xs sm:text-base"
-                    aria-label="Show game instructions"
+                    aria-label={t('start.howToPlay')}
                     >
                     {t('start.howToPlay')}
                 </button>
                 <button
+                    type="button"
                     onClick={onReview}
                     className="w-full flex-1 px-3 sm:px-5 py-2 sm:py-3 bg-yellow-400 text-black font-bold rounded-lg hover:bg-yellow-500 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-yellow-500/50 text-xs sm:text-base"
                     >
@@ -246,21 +313,24 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, pms, onShowInstructi
             </div>
 
             {/* Right Column */}
-            <div className="flex flex-col space-y-2 sm:space-y-4">
-                <h2 className="text-lg sm:text-2xl font-bold text-blue-400 mb-1 sm:mb-2">{t('start.play')}</h2>
+            <div className="flex flex-col space-y-2 sm:space-y-3">
+                <h2 className="text-lg sm:text-2xl font-bold text-blue-400 mb-0.5 sm:mb-1">{t('start.play')}</h2>
                  <button
+                  type="button"
                   onClick={() => onStart('fact')}
                   className="w-full px-3 sm:px-6 py-2 sm:py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-500/50 flex flex-col items-center leading-tight text-xs sm:text-base"
                 >
                 <span>{t('start.guessPM')}</span>
                 </button>
                 <button
+                type="button"
                 onClick={() => onStart('year')}
                 className="w-full px-3 sm:px-6 py-2 sm:py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-500/50 flex flex-col items-center leading-tight text-xs sm:text-base"
                 >
                 <span>{t('start.guessYear')}</span>
                 </button>
                  <button
+                type="button"
                 onClick={() => onStart('pm')}
                 className="w-full px-3 sm:px-6 py-2 sm:py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-500/50 flex flex-col items-center leading-tight text-xs sm:text-base"
                 >
@@ -269,16 +339,35 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, pms, onShowInstructi
             </div>
         </div>
         
-        {/* Hall of Fame Link */}
-        <div className="mt-4 sm:mt-8 flex justify-center items-center animate-fade-in-up animation-delay-500">
+        {/* Your Progress & Hall of Fame Links */}
+        <div className="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-700/60 flex flex-wrap justify-center items-center gap-4 sm:gap-7 animate-fade-in-up animation-delay-500">
+          <button
+            type="button"
+            onClick={onShowProgress}
+            className="flex items-center justify-center gap-1.5 text-slate-300 hover:text-emerald-400 transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded px-1.5 py-0.5 text-sm sm:text-base font-semibold whitespace-nowrap"
+            aria-label={t('progress.title')}
+          >
+            <BarChart3 className="w-4 h-4 text-emerald-400" />
+            <span>{t('progress.title')}</span>
+            {progress.currentStreak > 0 && (
+              <span className="inline-flex items-center gap-0.5 text-xs font-mono tabular-nums text-amber-400 ml-1">
+                <Flame className="w-3.5 h-3.5" />
+                {progress.currentStreak}
+              </span>
+            )}
+          </button>
+
+          <span className="text-slate-600 hidden sm:inline" aria-hidden="true">|</span>
+
           <button 
+            type="button"
             onClick={onShowHallOfFame} 
-            className="flex items-center justify-center gap-1.5 sm:gap-2 text-slate-300 hover:text-yellow-400 transition-colors duration-300 focus:outline-none text-sm sm:text-lg font-semibold"
+            className="flex items-center justify-center gap-1.5 text-slate-300 hover:text-yellow-400 transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 rounded px-1.5 py-0.5 text-sm sm:text-base font-semibold whitespace-nowrap"
             title={t('hof.title')}
             aria-label={t('hof.title')}
           >
             <span>{t('hof.title')} &rarr;</span>
-            <span className="text-xl sm:text-2xl hover:scale-125 transition-transform">🥇</span>
+            <span className="text-lg sm:text-xl hover:scale-125 transition-transform" aria-hidden="true">🥇</span>
           </button>
         </div>
       </div>
@@ -303,7 +392,7 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, pms, onShowInstructi
                 </button>
               </div>
               <p className="text-slate-300 text-sm italic leading-relaxed">
-                "{dailyFactText}" <span className="font-semibold text-slate-400 not-italic">— {currentDailyPm.name}</span>
+                "{dailyFactText}" <span className="font-semibold text-slate-400 not-italic">— {getLocalizedPMName(currentDailyPm.name, language)}</span>
               </p>
             </div>
           </div>

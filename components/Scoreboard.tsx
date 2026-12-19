@@ -9,6 +9,7 @@ interface ScoreboardProps {
   round: number;
   totalRounds: number;
   timeLeft: number;
+  roundDuration?: number;
   isAdmin: boolean;
   soundEnabled?: boolean;
   onToggleSound?: () => void;
@@ -20,6 +21,7 @@ const Scoreboard: React.FC<ScoreboardProps> = ({
   round, 
   totalRounds, 
   timeLeft, 
+  roundDuration = ROUND_DURATION_SECONDS,
   isAdmin,
   soundEnabled = true,
   onToggleSound 
@@ -27,7 +29,8 @@ const Scoreboard: React.FC<ScoreboardProps> = ({
   const { t } = useLanguage();
   const radius = 24;
   const circumference = 2 * Math.PI * radius;
-  const progress = isAdmin ? 100 : (timeLeft / ROUND_DURATION_SECONDS) * 100;
+  const safeDuration = Math.max(1, roundDuration);
+  const progress = isAdmin ? 100 : Math.max(0, Math.min(100, (timeLeft / safeDuration) * 100));
   const strokeDashoffset = circumference - (progress / 100) * circumference;
   
   const timerColor = timeLeft <= 5 && !isAdmin ? 'text-red-500 animate-pulse' : 'text-yellow-300';
@@ -39,11 +42,11 @@ const Scoreboard: React.FC<ScoreboardProps> = ({
         <div className="flex justify-start gap-2.5 sm:gap-6 text-slate-300">
           <div className="flex flex-col items-center">
             <span className="text-[8px] sm:text-[10px] uppercase tracking-wider text-slate-400 leading-tight">{t('end.correct')}</span>
-            <span className="text-green-400 font-bold text-xs sm:text-base md:text-lg leading-none mt-0.5">{score}</span>
+            <span className="text-green-400 font-bold text-xs sm:text-base md:text-lg leading-none mt-0.5 tabular-nums">{score}</span>
           </div>
           <div className="flex flex-col items-center">
             <span className="text-[8px] sm:text-[10px] uppercase tracking-wider text-slate-400 leading-tight">{t('feedback.incorrect')}</span>
-            <span className="text-red-400 font-bold text-xs sm:text-base md:text-lg leading-none mt-0.5">{incorrect}</span>
+            <span className="text-red-400 font-bold text-xs sm:text-base md:text-lg leading-none mt-0.5 tabular-nums">{incorrect}</span>
           </div>
         </div>
         
@@ -77,7 +80,7 @@ const Scoreboard: React.FC<ScoreboardProps> = ({
               />
             </svg>
             {/* Numeric Countdown */}
-            <span className={`relative z-10 text-xs sm:text-sm md:text-base font-bold leading-none ${timerColor}`}>
+            <span className={`relative z-10 text-xs sm:text-sm md:text-base font-bold leading-none tabular-nums ${timerColor}`}>
                {isAdmin ? '∞' : timeLeft}
             </span>
           </div>
@@ -86,7 +89,7 @@ const Scoreboard: React.FC<ScoreboardProps> = ({
         <div className="flex justify-end items-center gap-1.5 sm:gap-3 text-slate-300">
           <div className="flex flex-col items-center">
             <span className="text-[8px] sm:text-[10px] uppercase tracking-wider text-slate-400 leading-tight">{t('score.round')}</span>
-            <div className="flex items-baseline gap-0.5 mt-0.5">
+            <div className="flex items-baseline gap-0.5 mt-0.5 tabular-nums">
               <span className="text-white font-bold text-xs sm:text-base md:text-lg leading-none">{round}</span>
               <span className="text-[8px] sm:text-xs text-slate-400 font-normal leading-none">/{totalRounds}</span>
             </div>

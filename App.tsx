@@ -1,8 +1,9 @@
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
-import { PrimeMinister, GameState, AnyLastGuess, GameMode, Leaderboards, HallOfFameEntry } from './types';
-import { getGamePrimeMinisters, allPrimeMinisters, getSuccessorPrimeMinisters } from './services/gameService';
-import { fetchLeaderboards, saveLeaderboardEntry } from './services/leaderboardService';
-import { ROUNDS_PER_GAME, YEAR_TOLERANCE, ROUND_DURATION_SECONDS, POLITICAL_ERAS } from './constants';
+import { PrimeMinister, GameState, AnyLastGuess, GameMode, HallOfFameEntry, EraSelection, RoundResult, PlayerProgress } from './types';
+import { getGamePrimeMinisters, allPrimeMinisters, getSuccessorPrimeMinisters, getSuccessorCandidatePool } from './services/gameService';
+import { saveLeaderboardEntry, MAX_PLAYER_NAME_LENGTH } from './services/leaderboardService';
+import { loadPlayerProgress, recordRoundProgress, recordCompletedGame, resetPlayerProgress } from './services/progressService';
+import { ROUNDS_PER_GAME, POLITICAL_ERAS, getEraRulesConfig, getEraForTermStart } from './constants';
 import StartScreen from './components/StartScreen';
 import Scoreboard from './components/Scoreboard';
 import PrimeMinisterCard from './components/PrimeMinisterCard';
@@ -20,6 +21,7 @@ import TermsOfService from './components/TermsOfService';
 import HallOfFame from './components/HallOfFame';
 import InstructionsModal from './components/InstructionsModal';
 import CareerTreeModal from './components/CareerTreeModal';
+import ProgressModal from './components/ProgressModal';
 import { useLanguage } from './contexts/LanguageContext';
 import { soundService } from './services/soundService';
 
@@ -55,18 +57,26 @@ const DynamicBackground: React.FC<{ era: (typeof POLITICAL_ERAS)[0] | null }> = 
 const App: React.FC = () => {
   const [gameState, setGameState] = useState<GameState>('start');
   const [gameMode, setGameMode] = useState<GameMode>('year');
+  const [selectedEra, setSelectedEra] = useState<EraSelection>('all');
   const [allPMsData] = useState<PrimeMinister[]>(allPrimeMinisters);
   const [gamePMIds, setGamePMIds] = useState<number[]>([]);
-  
+  const [roundResults, setRoundResults] = useState<RoundResult[]>([]);
+  const [progress, setProgress] = useState<PlayerProgress>(() => loadPlayerProgress());
+  const [isProgressOpen, setIsProgressOpen] = useState<boolean>(false);
+  const [lastGamePersonalBest, setLastGamePersonalBest] = useState<boolean>(false);
+
+  const eraConfig = useMemo(() => getEraRulesConfig(selectedEra), [selectedEra]);
+
   const [currentRound, setCurrentRound] = useState<number>(0);
   const [score, setScore] = useState<number>(0);
   const [totalTimeLeft, setTotalTimeLeft] = useState<number>(0);
   const [lastGuess, setLastGuess] = useState<AnyLastGuess | null>(null);
-  const [timeLeft, setTimeLeft] = useState<number>(ROUND_DURATION_SECONDS);
+  const [timeLeft, setTimeLeft] = useState<number>(eraConfig.roundDuration);
   const [typedYear, setTypedYear] = useState<string>('');
   const [isAdmin] = useState<boolean>(false);
   const [adminViewIndex] = useState<number>(0);
   const timerIdRef = useRef<number | null>(null);
+  const feedbackTimeoutRef = useRef<number | null>(null);
   const [guessFeedback, setGuessFeedback] = useState<{ id?: number | string; isCorrect: boolean } | null>(null);
   const { t, language } = useLanguage();
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => soundService.isEnabled());
@@ -81,14 +91,13 @@ const App: React.FC = () => {
     timeLeftRef.current = timeLeft;
   }, [timeLeft]);
 
-  // Audio cue/music eventuating the 30-second timer progressing to zero
+  // Audio cue/music eventuating the round timer progressing to zero
   useEffect(() => {
     if (gameState === 'playing' && !guessFeedback && !isAdmin) {
       soundService.playTimerTick(timeLeft);
     }
   }, [timeLeft, gameState, guessFeedback, isAdmin]);
 
-  const [leaderboards, setLeaderboards] = useState<Leaderboards>({ year: [], pm: [], fact: [] });
   const [initialHallOfFameMode, setInitialHallOfFameMode] = useState<GameMode | undefined>();
   const [isInstructionsOpen, setIsInstructionsOpen] = useState<boolean>(false);
   const [showConfetti, setShowConfetti] = useState<boolean>(false);
@@ -104,20 +113,18 @@ const App: React.FC = () => {
     setSelectedCareerPM(pm);
   }, []);
 
-  // Fetch leaderboards on mount
-  useEffect(() => {
-    const loadLeaderboards = async () => {
-      const data = await fetchLeaderboards();
-      setLeaderboards(data);
-    };
-    loadLeaderboards();
-  }, []);
-
   const primeMinisters = useMemo(() =>
     gamePMIds
       .map(id => allPMsData.find(m => m.id === id))
       .filter((m): m is PrimeMinister => m !== undefined),
     [gamePMIds, allPMsData]
+  );
+
+  const totalRounds = primeMinisters.length > 0 ? primeMinisters.length : ROUNDS_PER_GAME;
+
+  const successorCandidates = useMemo(
+    () => getSuccessorCandidatePool(allPMsData, selectedEra),
+    [allPMsData, selectedEra]
   );
 
   const clearTimer = useCallback(() => {
@@ -127,33 +134,78 @@ const App: React.FC = () => {
     }
   }, []);
 
+  const clearFeedbackTimeout = useCallback(() => {
+    if (feedbackTimeoutRef.current) {
+      clearTimeout(feedbackTimeoutRef.current);
+      feedbackTimeoutRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearTimer();
+      clearFeedbackTimeout();
+    };
+  }, [clearTimer, clearFeedbackTimeout]);
+
+  const finalizeRoundResult = useCallback(
+    (pm: PrimeMinister, guess: AnyLastGuess, remainingTime: number, roundIndex: number) => {
+      const result: RoundResult = {
+        roundNumber: roundIndex + 1,
+        primeMinister: pm,
+        guess,
+        timeRemaining: remainingTime,
+        eraName: getEraForTermStart(pm.termStart).name,
+      };
+      setRoundResults(prev => [...prev, result]);
+      setProgress(prev => recordRoundProgress(prev, result));
+    },
+    []
+  );
+
   const startGame = useCallback((mode: GameMode) => {
+    clearTimer();
+    clearFeedbackTimeout();
+    const rules = getEraRulesConfig(selectedEra);
     setShowConfetti(false);
+    setGuessFeedback(null);
+    setLastGamePersonalBest(false);
     setGameMode(mode);
     const gamePMs = mode === 'pm'
-      ? getSuccessorPrimeMinisters(allPMsData)
-      : getGamePrimeMinisters(allPMsData);
+      ? getSuccessorPrimeMinisters(allPMsData, selectedEra)
+      : getGamePrimeMinisters(allPMsData, selectedEra);
     setGamePMIds(gamePMs.map(m => m.id));
+    setRoundResults([]);
     setCurrentRound(0);
     setScore(0);
     setTotalTimeLeft(0);
+    setTimeLeft(rules.roundDuration);
     setLastGuess(null);
     setTypedYear('');
     setGameState('playing');
-  }, [allPMsData]);
+  }, [allPMsData, selectedEra, clearTimer, clearFeedbackTimeout]);
 
   const handleYearGuess = useCallback((guessedYear: number) => {
-    if (!primeMinisters[currentRound] || guessFeedback) return;
+    const activePM = primeMinisters[currentRound];
+    if (!activePM || guessFeedback) return;
+    if (Number.isNaN(guessedYear)) return;
 
     const timedOut = guessedYear === 0;
-    const correctYear = primeMinisters[currentRound].termStart;
-    const isCorrect = !timedOut && Math.abs(guessedYear - correctYear) <= YEAR_TOLERANCE;
+    const clampedYear = timedOut
+      ? 0
+      : Math.max(eraConfig.timelineStart, Math.min(eraConfig.timelineEnd, guessedYear));
+    const correctYear = activePM.termStart;
+    const isCorrect = !timedOut && Math.abs(clampedYear - correctYear) <= eraConfig.yearTolerance;
+    const remainingTime = timeLeftRef.current;
+
+    clearTimer();
 
     if (timedOut) {
-      clearTimer();
       soundService.playTimeoutSound();
-      setTotalTimeLeft(prev => prev + timeLeftRef.current);
-      setLastGuess({ type: 'year', isCorrect: false, guessedYear, correctYear, timedOut });
+      const guess: AnyLastGuess = { type: 'year', isCorrect: false, guessedYear: clampedYear, correctYear, timedOut };
+      setTotalTimeLeft(prev => prev + remainingTime);
+      setLastGuess(guess);
+      finalizeRoundResult(activePM, guess, remainingTime, currentRound);
       setGameState('feedback');
       return;
     }
@@ -166,34 +218,42 @@ const App: React.FC = () => {
 
     setGuessFeedback({ id: 'year', isCorrect });
 
-    setTimeout(() => {
-      clearTimer();
-      setTotalTimeLeft(prev => prev + timeLeftRef.current);
+    clearFeedbackTimeout();
+    feedbackTimeoutRef.current = window.setTimeout(() => {
+      feedbackTimeoutRef.current = null;
+      const guess: AnyLastGuess = { type: 'year', isCorrect, guessedYear: clampedYear, correctYear, timedOut };
+      setTotalTimeLeft(prev => prev + remainingTime);
       if (isCorrect) {
         setScore(prevScore => prevScore + 1);
         setShowConfetti(true);
       }
-      setLastGuess({ type: 'year', isCorrect, guessedYear, correctYear, timedOut });
+      setLastGuess(guess);
+      finalizeRoundResult(activePM, guess, remainingTime, currentRound);
       setGameState('feedback');
       setGuessFeedback(null);
     }, 1200);
-  }, [primeMinisters, currentRound, clearTimer, guessFeedback]);
+  }, [primeMinisters, currentRound, eraConfig, clearTimer, clearFeedbackTimeout, guessFeedback, finalizeRoundResult]);
 
   const handlePMGuess = useCallback((guessedPMId: number) => {
-    if (!primeMinisters[currentRound] || guessFeedback) return;
+    const activePM = primeMinisters[currentRound];
+    if (!activePM || guessFeedback) return;
 
     const timedOut = guessedPMId === 0;
-    const currentPMInFullList = allPMsData.findIndex(m => m.id === primeMinisters[currentRound].id);
+    const currentPMInFullList = allPMsData.findIndex(m => m.id === activePM.id);
     const correctSuccessor = allPMsData[currentPMInFullList + 1];
     if (!correctSuccessor) return;
     const correctPMId = correctSuccessor.id;
     const isCorrect = !timedOut && guessedPMId === correctPMId;
+    const remainingTime = timeLeftRef.current;
+
+    clearTimer();
 
     if (timedOut) {
-      clearTimer();
       soundService.playTimeoutSound();
-      setTotalTimeLeft(prev => prev + timeLeftRef.current);
-      setLastGuess({ type: 'pm', isCorrect: false, guessedPMId, correctPMId, timedOut });
+      const guess: AnyLastGuess = { type: 'pm', isCorrect: false, guessedPMId, correctPMId, timedOut };
+      setTotalTimeLeft(prev => prev + remainingTime);
+      setLastGuess(guess);
+      finalizeRoundResult(activePM, guess, remainingTime, currentRound);
       setGameState('feedback');
       return;
     }
@@ -205,32 +265,40 @@ const App: React.FC = () => {
     }
 
     setGuessFeedback({ id: guessedPMId, isCorrect });
-    
-    setTimeout(() => {
-      clearTimer();
-      setTotalTimeLeft(prev => prev + timeLeftRef.current);
+
+    clearFeedbackTimeout();
+    feedbackTimeoutRef.current = window.setTimeout(() => {
+      feedbackTimeoutRef.current = null;
+      const guess: AnyLastGuess = { type: 'pm', isCorrect, guessedPMId, correctPMId, timedOut };
+      setTotalTimeLeft(prev => prev + remainingTime);
       if (isCorrect) {
         setScore(prevScore => prevScore + 1);
         setShowConfetti(true);
       }
-      setLastGuess({ type: 'pm', isCorrect, guessedPMId, correctPMId, timedOut });
+      setLastGuess(guess);
+      finalizeRoundResult(activePM, guess, remainingTime, currentRound);
       setGameState('feedback');
       setGuessFeedback(null);
     }, 1200);
-  }, [primeMinisters, currentRound, clearTimer, allPMsData, guessFeedback]);
+  }, [primeMinisters, currentRound, clearTimer, clearFeedbackTimeout, allPMsData, guessFeedback, finalizeRoundResult]);
   
   const handleFactGuess = useCallback((guessedPMId: number) => {
-    if (!primeMinisters[currentRound] || guessFeedback) return;
+    const activePM = primeMinisters[currentRound];
+    if (!activePM || guessFeedback) return;
 
     const timedOut = guessedPMId === 0;
-    const correctPMId = primeMinisters[currentRound].id;
+    const correctPMId = activePM.id;
     const isCorrect = !timedOut && guessedPMId === correctPMId;
+    const remainingTime = timeLeftRef.current;
+
+    clearTimer();
     
     if (timedOut) {
-      clearTimer();
       soundService.playTimeoutSound();
-      setTotalTimeLeft(prev => prev + timeLeftRef.current);
-      setLastGuess({ type: 'fact', isCorrect: false, guessedPMId, correctPMId, timedOut });
+      const guess: AnyLastGuess = { type: 'fact', isCorrect: false, guessedPMId, correctPMId, timedOut };
+      setTotalTimeLeft(prev => prev + remainingTime);
+      setLastGuess(guess);
+      finalizeRoundResult(activePM, guess, remainingTime, currentRound);
       setGameState('feedback');
       return;
     }
@@ -243,29 +311,39 @@ const App: React.FC = () => {
 
     setGuessFeedback({ id: guessedPMId, isCorrect });
 
-    setTimeout(() => {
-      clearTimer();
-      setTotalTimeLeft(prev => prev + timeLeftRef.current);
+    clearFeedbackTimeout();
+    feedbackTimeoutRef.current = window.setTimeout(() => {
+      feedbackTimeoutRef.current = null;
+      const guess: AnyLastGuess = { type: 'fact', isCorrect, guessedPMId, correctPMId, timedOut };
+      setTotalTimeLeft(prev => prev + remainingTime);
       if (isCorrect) {
         setScore(prevScore => prevScore + 1);
         setShowConfetti(true);
       }
-      setLastGuess({ type: 'fact', isCorrect, guessedPMId, correctPMId, timedOut });
+      setLastGuess(guess);
+      finalizeRoundResult(activePM, guess, remainingTime, currentRound);
       setGameState('feedback');
       setGuessFeedback(null);
     }, 1200);
-  }, [primeMinisters, currentRound, clearTimer, guessFeedback]);
+  }, [primeMinisters, currentRound, clearTimer, clearFeedbackTimeout, guessFeedback, finalizeRoundResult]);
 
+  const timeoutHandlerRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    timeoutHandlerRef.current = () => {
+      if (gameMode === 'year') handleYearGuess(0);
+      else if (gameMode === 'pm') handlePMGuess(0);
+      else handleFactGuess(0);
+    };
+  }, [gameMode, handleYearGuess, handlePMGuess, handleFactGuess]);
+
+  const isAnyModalOpen = isInstructionsOpen || isRagModalOpen || !!selectedCareerPM || isProgressOpen;
 
   useEffect(() => {
-    if (gameState === 'playing' && !isAdmin) {
-      setTimeout(() => setTimeLeft(ROUND_DURATION_SECONDS), 0);
+    if (gameState === 'playing' && !isAdmin && !guessFeedback && !isAnyModalOpen) {
       timerIdRef.current = window.setInterval(() => {
         setTimeLeft(prev => {
           if (prev <= 1) {
-            if (gameMode === 'year') handleYearGuess(0);
-            else if (gameMode === 'pm') handlePMGuess(0);
-            else handleFactGuess(0);
+            timeoutHandlerRef.current();
             return 0;
           }
           return prev - 1;
@@ -275,41 +353,39 @@ const App: React.FC = () => {
       clearTimer();
     }
     return clearTimer;
-  }, [gameState, currentRound, isAdmin, gameMode, handleYearGuess, handlePMGuess, handleFactGuess, clearTimer]);
+  }, [gameState, currentRound, isAdmin, guessFeedback, isAnyModalOpen, clearTimer]);
 
   const saveScore = useCallback(async (name: string) => {
     const newEntry: HallOfFameEntry = {
-      name,
+      name: name.trim().slice(0, MAX_PLAYER_NAME_LENGTH),
       score,
       timeLeft: totalTimeLeft,
-      date: new Date().toLocaleDateString()
+      date: new Date().toISOString()
     };
-    
-    try {
-      await saveLeaderboardEntry(newEntry, gameMode);
-      // Refresh leaderboards
-      const freshData = await fetchLeaderboards();
-      setLeaderboards(freshData);
-    } catch (e) {
-      console.error("Failed to save score to Supabase:", e);
-    }
 
+    await saveLeaderboardEntry(newEntry, gameMode);
     setInitialHallOfFameMode(gameMode);
     setGameState('hallOfFame');
   }, [gameMode, score, totalTimeLeft]);
 
   const nextRound = useCallback(() => {
+    clearFeedbackTimeout();
     setShowConfetti(false);
-    if (currentRound + 1 < ROUNDS_PER_GAME) {
+    if (currentRound + 1 < totalRounds) {
       setCurrentRound(prev => prev + 1);
+      setTimeLeft(eraConfig.roundDuration);
       setLastGuess(null);
       setTypedYear('');
       setGameState('playing');
       window.scrollTo(0, 0);
     } else {
+      const completed = recordCompletedGame(progress, gameMode, selectedEra, score, totalRounds, totalTimeLeft);
+      setProgress(completed.progress);
+      setLastGamePersonalBest(completed.isNewModeBest || completed.isNewEraBest);
       setGameState('end');
+      window.scrollTo(0, 0);
     }
-  }, [currentRound]);
+  }, [currentRound, totalRounds, eraConfig.roundDuration, clearFeedbackTimeout, progress, gameMode, selectedEra, score, totalTimeLeft]);
 
   const handleLearnMore = useCallback((pm: PrimeMinister) => {
     setSelectedDetailedPM(pm);
@@ -320,22 +396,45 @@ const App: React.FC = () => {
     setRagSources(details.sources || []);
   }, [language]);
 
+  const handleResetProgress = useCallback(() => {
+    setProgress(resetPlayerProgress());
+  }, []);
+
   const renderGameScreen = () => {
     switch (gameState) {
       case 'start':
         return <StartScreen 
           onStart={startGame} 
-          pms={allPMsData} 
+          pms={allPMsData}
+          selectedEra={selectedEra}
+          onSelectEra={setSelectedEra}
+          progress={progress}
+          onShowProgress={() => setIsProgressOpen(true)}
           onShowInstructions={() => setIsInstructionsOpen(true)} 
           onReview={() => setGameState('review')} 
           onShowPrivacy={() => setGameState('privacy')} 
           onShowTerms={() => setGameState('terms')} 
-          onShowHallOfFame={() => { setInitialHallOfFameMode(undefined); setGameState('hallOfFame'); }} 
+          onShowHallOfFame={() => { setInitialHallOfFameMode(undefined); setGameState('hallOfFame'); }}
         />;
       case 'hallOfFame':
-        return <HallOfFame leaderboards={leaderboards} onBack={() => setGameState('start')} initialMode={initialHallOfFameMode} />;
+        return <HallOfFame onBack={() => setGameState('start')} initialMode={initialHallOfFameMode} />;
       case 'end':
-        return <EndScreen score={score} timeLeft={totalTimeLeft} onRestart={() => setGameState('start')} onSaveScore={saveScore} />;
+        return (
+          <EndScreen
+            score={score}
+            totalRounds={totalRounds}
+            timeLeft={totalTimeLeft}
+            selectedEra={selectedEra}
+            roundResults={roundResults}
+            allPMs={allPMsData}
+            isNewPersonalBest={lastGamePersonalBest}
+            onRestart={() => setGameState('start')}
+            onPlayAgain={() => startGame(gameMode)}
+            onSaveScore={saveScore}
+            onLearnMore={handleLearnMore}
+            onShowCareerTree={handleShowCareerTree}
+          />
+        );
       case 'review':
         return <ReviewScreen pms={allPMsData} onStop={() => setGameState('start')} onLearnMore={handleLearnMore} onShowCareerTree={handleShowCareerTree} />;
       case 'privacy':
@@ -361,8 +460,9 @@ const App: React.FC = () => {
               score={score} 
               incorrect={(gameState === 'feedback' ? currentRound + 1 : currentRound) - score} 
               round={currentRound + 1} 
-              totalRounds={ROUNDS_PER_GAME} 
-              timeLeft={timeLeft} 
+              totalRounds={totalRounds} 
+              timeLeft={timeLeft}
+              roundDuration={eraConfig.roundDuration}
               isAdmin={isAdmin}
               soundEnabled={soundEnabled}
               onToggleSound={handleToggleSound}
@@ -374,8 +474,8 @@ const App: React.FC = () => {
                     primeMinister={currentPM} 
                     showTerm={gameState === 'feedback' || isAdmin} 
                     isAdmin={isAdmin} 
-                    onShowCareerTree={handleShowCareerTree} 
-                    onLearnMore={handleLearnMore} 
+                    onShowCareerTree={gameState === 'feedback' ? handleShowCareerTree : undefined} 
+                    onLearnMore={gameState === 'feedback' ? handleLearnMore : undefined} 
                     compact={true}
                     showButtons={gameState !== 'feedback'}
                   />
@@ -384,18 +484,28 @@ const App: React.FC = () => {
 
               <div className={`w-full ${gameMode === 'fact' && gameState === 'playing' ? 'max-w-xl mx-auto' : 'sm:max-w-md md:max-w-lg'}`}>
                 {gameState === 'feedback' && lastGuess ? (
-                  <Feedback lastGuess={lastGuess} onNext={nextRound} primeMinister={currentPM} onLearnMore={handleLearnMore} onShowCareerTree={handleShowCareerTree} allPMs={allPMsData} onStop={() => setGameState('start')} />
+                  <Feedback lastGuess={lastGuess} onNext={nextRound} isLastRound={currentRound + 1 >= totalRounds} primeMinister={currentPM} onLearnMore={handleLearnMore} onShowCareerTree={handleShowCareerTree} allPMs={allPMsData} onStop={() => setGameState('start')} />
                 ) : (
                    <div className="p-2 sm:p-3.5 bg-slate-800/60 rounded-xl border border-slate-700/60 animate-fade-in-up">
                     {gameMode === 'year' ? (
-                        <form onSubmit={(e) => { e.preventDefault(); handleYearGuess(parseInt(typedYear)); }} className="flex flex-row items-center gap-2 w-full">
-                            <input type="number" value={typedYear} onChange={(e) => setTypedYear(e.target.value)} placeholder={t('timeline.inputPlaceholder')} disabled={!!guessFeedback} className={`bg-slate-700/50 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-1.5 sm:py-2 text-white text-xs sm:text-base flex-grow text-center focus:outline-none transition-all ${feedbackInputClass}`} />
-                            <button type="submit" disabled={!!guessFeedback || !typedYear} className={`px-3 sm:px-5 py-1.5 sm:py-2 text-white font-bold text-xs sm:text-sm rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${feedbackButtonClass}`}>{t('timeline.submit')}</button>
+                        <form onSubmit={(e) => { e.preventDefault(); const parsed = parseInt(typedYear, 10); if (!Number.isNaN(parsed)) handleYearGuess(parsed); }} className="flex flex-row items-center gap-2 w-full">
+                            <input
+                              key={`year-input-${currentRound}`}
+                              type="number"
+                              min={eraConfig.timelineStart}
+                              max={eraConfig.timelineEnd}
+                              value={typedYear}
+                              onChange={(e) => setTypedYear(e.target.value)}
+                              placeholder={`${eraConfig.timelineStart}–${eraConfig.timelineEnd}`}
+                              disabled={!!guessFeedback}
+                              className={`bg-slate-700/50 border border-slate-600 rounded-lg px-2.5 sm:px-3 py-1.5 sm:py-2 text-white text-xs sm:text-base flex-grow text-center focus:outline-none transition-all ${feedbackInputClass}`}
+                            />
+                            <button type="submit" disabled={!!guessFeedback || !typedYear.trim()} className={`px-3 sm:px-5 py-1.5 sm:py-2 text-white font-bold text-xs sm:text-sm rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${feedbackButtonClass}`}>{t('timeline.submit')}</button>
                         </form>
                     ) : gameMode === 'pm' ? (
-                        <NextPMGuesser pms={allPMsData} onSubmit={handlePMGuess} disabled={gameState === 'feedback'} feedback={guessFeedback} />
+                        <NextPMGuesser key={`next-pm-${currentRound}`} pms={successorCandidates} onSubmit={handlePMGuess} disabled={gameState === 'feedback'} feedback={guessFeedback} />
                     ) : (
-                      <FactGuesser primeMinister={currentPM} allPMs={allPMsData} onSubmit={handleFactGuess} disabled={gameState === 'feedback'} feedback={guessFeedback} />
+                      <FactGuesser primeMinister={currentPM} allPMs={allPMsData} selectedEra={selectedEra} onSubmit={handleFactGuess} disabled={gameState === 'feedback' || isAnyModalOpen} feedback={guessFeedback} />
                     )}
                    </div>
                 )}
@@ -403,7 +513,16 @@ const App: React.FC = () => {
             </div>
             {gameMode === 'year' && (
               <div className="w-full max-w-4xl mt-1 sm:mt-2">
-                 <Timeline onGuess={(year) => handleYearGuess(year)} disabled={gameState === 'feedback' || isAdmin || !!guessFeedback} lastGuess={lastGuess?.type === 'year' ? lastGuess : null} />
+                 <Timeline
+                   onGuess={(year) => handleYearGuess(year)}
+                   disabled={gameState === 'feedback' || isAdmin || !!guessFeedback}
+                   lastGuess={lastGuess?.type === 'year' ? lastGuess : null}
+                   startYear={eraConfig.timelineStart}
+                   endYear={eraConfig.timelineEnd}
+                   yearTolerance={eraConfig.yearTolerance}
+                   tickInterval={eraConfig.tickInterval}
+                   selectedEra={selectedEra}
+                 />
               </div>
             )}
           </div>
@@ -414,14 +533,25 @@ const App: React.FC = () => {
   };
 
   const currentPM = isAdmin ? allPMsData[adminViewIndex] : primeMinisters[currentRound];
-  const currentEra = useMemo(() => POLITICAL_ERAS.find(p => currentPM?.termStart >= p.start && currentPM?.termStart <= p.end) || null, [currentPM]);
+  const currentEra = useMemo(() => {
+    if (selectedEra !== 'all' && eraConfig.era) return eraConfig.era;
+    return currentPM ? getEraForTermStart(currentPM.termStart) : null;
+  }, [currentPM, selectedEra, eraConfig.era]);
 
   return (
     <main className="min-h-screen w-full text-white font-sans flex flex-col items-center justify-center overflow-x-hidden">
-      <DynamicBackground era={gameState === 'start' || gameState === 'end' ? null : currentEra} />
+      <DynamicBackground era={gameState === 'start' || gameState === 'end' ? (selectedEra !== 'all' ? eraConfig.era : null) : currentEra} />
       {showConfetti && <Confetti />}
       {renderGameScreen()}
       <InstructionsModal isOpen={isInstructionsOpen} onClose={() => setIsInstructionsOpen(false)} />
+      <ProgressModal
+        isOpen={isProgressOpen}
+        onClose={() => setIsProgressOpen(false)}
+        progress={progress}
+        allPMs={allPMsData}
+        onSelectEra={setSelectedEra}
+        onResetProgress={handleResetProgress}
+      />
       <RAGModal 
         isOpen={isRagModalOpen} 
         isLoading={isRagLoading} 
@@ -435,6 +565,7 @@ const App: React.FC = () => {
       />
       {selectedCareerPM && (
         <CareerTreeModal 
+          key={selectedCareerPM.id}
           primeMinister={selectedCareerPM} 
           isOpen={!!selectedCareerPM} 
           onClose={() => setSelectedCareerPM(null)} 
