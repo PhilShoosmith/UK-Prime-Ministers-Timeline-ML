@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { RotateCw, Volume2, VolumeX, BarChart3, Flame, ChevronDown } from 'lucide-react';
 import { PrimeMinister, GameMode, EraSelection, PlayerProgress } from '../types';
-import { POLITICAL_ERAS, ROUNDS_PER_GAME, getEraRulesConfig } from '../constants';
+import { POLITICAL_ERAS } from '../constants';
 import { useLanguage } from '../contexts/LanguageContext';
 import LanguageDropdown from './LanguageDropdown';
 
@@ -48,12 +48,6 @@ const StartScreen: React.FC<StartScreenProps> = ({
 }) => {
   const { t, language } = useLanguage();
   const [refreshedPmId, setRefreshedPmId] = useState<number | null>(null);
-
-  const eraConfig = useMemo(() => getEraRulesConfig(selectedEra), [selectedEra]);
-  const eraRoundCount = useMemo(() => {
-    const pool = getPMsForEra(pms, selectedEra);
-    return Math.min(ROUNDS_PER_GAME, pool.length);
-  }, [pms, selectedEra]);
 
   const defaultDailyPmId = useMemo(() => {
     const list = allPrimeMinisters.length > 0 ? allPrimeMinisters : pms;
@@ -252,25 +246,14 @@ const StartScreen: React.FC<StartScreenProps> = ({
         </p>
 
         {/* Historical Era Selector */}
-        <div className="mb-4 sm:mb-6 text-left bg-slate-900/55 border border-slate-700/70 rounded-xl p-2.5 sm:p-3 animate-fade-in-up animation-delay-200">
-          <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
-            <label htmlFor="historical-era-select" className="text-xs font-semibold text-slate-300">
-              {t('era.choose')}
-            </label>
-            <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono tabular-nums">
-              <span>{t('era.rounds').replace('{count}', String(eraRoundCount))}</span>
-              <span aria-hidden="true">·</span>
-              <span>{t('era.timerSpec').replace('{seconds}', String(eraConfig.roundDuration))}</span>
-              <span aria-hidden="true">·</span>
-              <span>{t('era.toleranceSpec').replace('{years}', String(eraConfig.yearTolerance))}</span>
-            </div>
-          </div>
+        <div className="mb-4 sm:mb-6 text-left animate-fade-in-up animation-delay-200">
           <div className="relative">
             <select
               id="historical-era-select"
+              aria-label={t('era.choose')}
               value={selectedEra}
               onChange={(e) => onSelectEra(e.target.value as EraSelection)}
-              className="w-full appearance-none bg-slate-800/90 hover:bg-slate-800 text-white text-sm font-medium rounded-lg pl-3 pr-9 py-2.5 border border-slate-600/90 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-400 transition-colors cursor-pointer"
+              className="w-full appearance-none bg-slate-900/75 hover:bg-slate-900/90 text-white text-sm font-medium rounded-xl pl-3.5 pr-10 py-2.5 border border-slate-600/90 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-400 transition-colors cursor-pointer shadow-sm"
             >
               <option value="all" className="bg-slate-900 text-white">
                 {`${t('era.all')} (1721-${t('pmCard.present')} : ${getPMsForEra(pms, 'all').length})`}
@@ -286,7 +269,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
             </select>
             <ChevronDown
               aria-hidden="true"
-              className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
+              className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"
             />
           </div>
         </div>
