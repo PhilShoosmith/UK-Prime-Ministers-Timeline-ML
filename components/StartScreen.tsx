@@ -253,15 +253,15 @@ const StartScreen: React.FC<StartScreenProps> = ({
               aria-label={t('era.choose')}
               value={selectedEra}
               onChange={(e) => onSelectEra(e.target.value as EraSelection)}
-              className="w-full appearance-none bg-slate-900/75 hover:bg-slate-900/90 text-white text-sm font-medium rounded-xl pl-3.5 pr-10 py-2.5 border border-slate-600/90 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-400 transition-colors cursor-pointer shadow-sm"
+              className="w-full appearance-none bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-lg pl-3.5 pr-10 py-2.5 border border-blue-500/60 focus:outline-none focus:ring-4 focus:ring-blue-500/50 transition-colors cursor-pointer shadow-lg"
             >
-              <option value="all" className="bg-slate-900 text-white">
+              <option value="all" className="bg-blue-600 text-white">
                 {`${t('era.all')} (1721-${t('pmCard.present')} : ${getPMsForEra(pms, 'all').length})`}
               </option>
               {POLITICAL_ERAS.map((era) => {
                 const pmCount = getPMsForEra(pms, era.name).length;
                 return (
-                  <option key={era.name} value={era.name} className="bg-slate-900 text-white">
+                  <option key={era.name} value={era.name} className="bg-blue-600 text-white">
                     {`${getLocalizedEraName(era.name, language)} (${era.start}-${era.end === 2030 ? t('pmCard.present') : era.end} : ${pmCount})`}
                   </option>
                 );
@@ -269,7 +269,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
             </select>
             <ChevronDown
               aria-hidden="true"
-              className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"
+              className="w-4 h-4 text-white/90 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"
             />
           </div>
         </div>
