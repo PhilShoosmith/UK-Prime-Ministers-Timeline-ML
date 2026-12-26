@@ -245,15 +245,20 @@ const StartScreen: React.FC<StartScreenProps> = ({
           {t('start.subtitle')}
         </p>
 
-        {/* Historical Era Selector */}
-        <div className="mb-4 sm:mb-6 text-left animate-fade-in-up animation-delay-200">
-          <div className="relative">
+        <div className="grid grid-cols-2 gap-x-3 sm:gap-x-5 gap-y-2 sm:gap-y-3 animate-fade-in-up animation-delay-400">
+          {/* Row 1: Column Titles */}
+          <h2 className="text-lg sm:text-2xl font-bold text-yellow-400">{t('start.learn')}</h2>
+          <h2 className="text-lg sm:text-2xl font-bold text-blue-400">{t('start.play')}</h2>
+
+          {/* Row 2: Historical Era Selector above the Play column */}
+          <div aria-hidden="true" />
+          <div className="relative text-left">
             <select
               id="historical-era-select"
               aria-label={t('era.choose')}
               value={selectedEra}
               onChange={(e) => onSelectEra(e.target.value as EraSelection)}
-              className="w-full appearance-none bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-lg pl-3.5 pr-10 py-2.5 border border-blue-500/60 focus:outline-none focus:ring-4 focus:ring-blue-500/50 transition-colors cursor-pointer shadow-lg"
+              className="w-full appearance-none bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold rounded-lg pl-3 pr-8 py-2 sm:py-2.5 border border-blue-500/60 focus:outline-none focus:ring-4 focus:ring-blue-500/50 transition-colors cursor-pointer shadow-lg truncate"
             >
               <option value="all" className="bg-blue-600 text-white">
                 {`${t('era.all')} (1721-${t('pmCard.present')} : ${getPMsForEra(pms, 'all').length})`}
@@ -269,57 +274,53 @@ const StartScreen: React.FC<StartScreenProps> = ({
             </select>
             <ChevronDown
               aria-hidden="true"
-              className="w-4 h-4 text-white/90 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"
+              className="w-4 h-4 text-white/90 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
             />
           </div>
-        </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 animate-fade-in-up animation-delay-400">
-            {/* Left Column */}
-            <div className="flex flex-col space-y-2 sm:space-y-3">
-                <h2 className="text-lg sm:text-2xl font-bold text-yellow-400 mb-0.5 sm:mb-1">{t('start.learn')}</h2>
-                 <button
-                    type="button"
-                    onClick={onShowInstructions}
-                    className="w-full flex-1 px-3 sm:px-5 py-2 sm:py-3 bg-yellow-400 text-black font-bold rounded-lg hover:bg-yellow-500 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-yellow-500/50 text-xs sm:text-base"
-                    aria-label={t('start.howToPlay')}
-                    >
-                    {t('start.howToPlay')}
-                </button>
-                <button
-                    type="button"
-                    onClick={onReview}
-                    className="w-full flex-1 px-3 sm:px-5 py-2 sm:py-3 bg-yellow-400 text-black font-bold rounded-lg hover:bg-yellow-500 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-yellow-500/50 text-xs sm:text-base"
-                    >
-                    {t('start.reviewAll')}
-                </button>
-            </div>
+          {/* Row 3: Left Column (Learn buttons) */}
+          <div className="flex flex-col space-y-2 sm:space-y-3">
+            <button
+              type="button"
+              onClick={onShowInstructions}
+              className="w-full flex-1 px-3 sm:px-5 py-2 sm:py-3 bg-yellow-400 text-black font-bold rounded-lg hover:bg-yellow-500 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-yellow-500/50 text-xs sm:text-base"
+              aria-label={t('start.howToPlay')}
+            >
+              {t('start.howToPlay')}
+            </button>
+            <button
+              type="button"
+              onClick={onReview}
+              className="w-full flex-1 px-3 sm:px-5 py-2 sm:py-3 bg-yellow-400 text-black font-bold rounded-lg hover:bg-yellow-500 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-yellow-500/50 text-xs sm:text-base"
+            >
+              {t('start.reviewAll')}
+            </button>
+          </div>
 
-            {/* Right Column */}
-            <div className="flex flex-col space-y-2 sm:space-y-3">
-                <h2 className="text-lg sm:text-2xl font-bold text-blue-400 mb-0.5 sm:mb-1">{t('start.play')}</h2>
-                 <button
-                  type="button"
-                  onClick={() => onStart('fact')}
-                  className="w-full px-3 sm:px-6 py-2 sm:py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-500/50 flex flex-col items-center leading-tight text-xs sm:text-base"
-                >
-                <span>{t('start.guessPM')}</span>
-                </button>
-                <button
-                type="button"
-                onClick={() => onStart('year')}
-                className="w-full px-3 sm:px-6 py-2 sm:py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-500/50 flex flex-col items-center leading-tight text-xs sm:text-base"
-                >
-                <span>{t('start.guessYear')}</span>
-                </button>
-                 <button
-                type="button"
-                onClick={() => onStart('pm')}
-                className="w-full px-3 sm:px-6 py-2 sm:py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-500/50 flex flex-col items-center leading-tight text-xs sm:text-base"
-                >
-                <span>{t('start.guessSuccessor')}</span>
-                </button>
-            </div>
+          {/* Row 3: Right Column (Play buttons) */}
+          <div className="flex flex-col space-y-2 sm:space-y-3">
+            <button
+              type="button"
+              onClick={() => onStart('fact')}
+              className="w-full px-3 sm:px-6 py-2 sm:py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-500/50 flex flex-col items-center leading-tight text-xs sm:text-base"
+            >
+              <span>{t('start.guessPM')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onStart('year')}
+              className="w-full px-3 sm:px-6 py-2 sm:py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-500/50 flex flex-col items-center leading-tight text-xs sm:text-base"
+            >
+              <span>{t('start.guessYear')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onStart('pm')}
+              className="w-full px-3 sm:px-6 py-2 sm:py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-500/50 flex flex-col items-center leading-tight text-xs sm:text-base"
+            >
+              <span>{t('start.guessSuccessor')}</span>
+            </button>
+          </div>
         </div>
         
         {/* Your Progress & Hall of Fame Links */}
