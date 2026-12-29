@@ -238,6 +238,7 @@ export const translations = {
     'party.liberal': 'Liberal',
     'party.whig': 'Whig',
     'party.tory': 'Tory',
+    'party.peelite': 'Peelite',
     // HallOfFame
     'hof.player': 'Player',
     'hof.noRecords': 'No records found for this mode yet. Be the first!',
@@ -548,6 +549,7 @@ export const translations = {
     'party.liberal': 'Libéral',
     'party.whig': 'Whig',
     'party.tory': 'Tory',
+    'party.peelite': 'Peelite',
     // HallOfFame
     'hof.player': 'Joueur',
     'hof.noRecords': 'Aucun enregistrement trouvé pour ce mode pour le moment. Soyez le premier !',
@@ -858,6 +860,7 @@ export const translations = {
     'party.liberal': '自由党',
     'party.whig': 'ホイッグ党',
     'party.tory': 'トーリー党',
+    'party.peelite': 'ピール派',
     // HallOfFame
     'hof.player': 'プレイヤー',
     'hof.noRecords': 'このモードの記録はまだありません。最初の記録を作りましょう！',
@@ -1168,6 +1171,7 @@ export const translations = {
     'party.liberal': 'Liberal',
     'party.whig': 'Whig',
     'party.tory': 'Tory',
+    'party.peelite': 'Peelita',
     // HallOfFame
     'hof.player': 'Jugador',
     'hof.noRecords': 'Aún no hay registros para este modo. ¡Sé el primero!',
@@ -1478,6 +1482,7 @@ export const translations = {
     'party.liberal': '自由党',
     'party.whig': '辉格党',
     'party.tory': '托利党',
+    'party.peelite': '皮尔派',
     // HallOfFame
     'hof.player': '玩家',
     'hof.noRecords': '此模式尚无记录。成为第一个吧！',
@@ -1788,6 +1793,7 @@ export const translations = {
     'party.liberal': 'ليبرالي',
     'party.whig': 'يميني (ويغ)',
     'party.tory': 'محافظ (توري)',
+    'party.peelite': 'بيلي',
     // HallOfFame
     'hof.player': 'لاعب',
     'hof.noRecords': 'لا توجد سجلات لهذا الوضع حتى الآن. كن الأول!',
@@ -2098,6 +2104,7 @@ export const translations = {
     'party.liberal': 'लिबरल',
     'party.whig': 'व्हिग',
     'party.tory': 'टोरी',
+    'party.peelite': 'पीलाइट',
     // HallOfFame
     'hof.player': 'खिलाड़ी',
     'hof.noRecords': 'इस मोड के लिए अभी तक कोई रिकॉर्ड नहीं है। पहले बनें!',

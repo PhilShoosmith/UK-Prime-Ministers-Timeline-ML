@@ -28,7 +28,7 @@ const getPartyStyles = (party: string): { badge: string; cardHover: string; } =>
   if (lowerCaseParty.includes('liberal') || lowerCaseParty.includes('whig')) {
     return { badge: 'bg-amber-500/10 text-amber-300', cardHover: 'hover:border-amber-500/50' };
   }
-  if (lowerCaseParty.includes('tory')) {
+  if (lowerCaseParty.includes('tory') || lowerCaseParty.includes('peelite')) {
      return { badge: 'bg-sky-500/10 text-sky-300', cardHover: 'hover:border-sky-500/50' };
   }
   return { badge: 'bg-slate-700 text-slate-300', cardHover: 'hover:border-slate-600' };

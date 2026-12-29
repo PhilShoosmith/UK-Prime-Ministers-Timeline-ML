@@ -1,3 +1,5 @@
+import { additionalCareerTrees } from './additionalCareerTrees';
+
 export interface CareerNode {
   id: string;
   category: 'education' | 'early_career' | 'parliament' | 'junior_minister' | 'cabinet' | 'great_office' | 'prime_minister' | 'post_premiership';
@@ -854,5 +856,6 @@ export const pmCareerTrees: Record<number, PMCareerData> = {
       { id: "34-8", category: "early_career", role: "Mayor of Greater Manchester ('King of the North')", institutionOrDept: "Greater Manchester Combined Authority", years: "2017–2026", description: "Elected metro mayor; unified buses and trams into the municipal 'Bee Network'; championed regional devolution." },
       { id: "34-9", category: "prime_minister", role: "Prime Minister", institutionOrDept: "10 Downing Street", years: "2026–present", description: "Entered Downing Street championing nationwide regional devolution, integrated public transit, and comprehensive social care reform.", isMilestone: true }
     ]
-  }
+  },
+  ...additionalCareerTrees,
 };

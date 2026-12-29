@@ -1,3 +1,5 @@
+import { additionalTenureHighlights } from './additionalTenureHighlights';
+
 export interface ContemporaryRuler {
   name: string;
   reignOrTerm: string;
@@ -1345,5 +1347,6 @@ export const tenureHighlightsData: Record<number, PMTenureHighlights> = {
         { name: "Emmanuel Macron", reignOrTerm: "2017–present", roleTitle: "President of the Fifth Republic" }
       ]
     }
-  }
+  },
+  ...additionalTenureHighlights,
 };

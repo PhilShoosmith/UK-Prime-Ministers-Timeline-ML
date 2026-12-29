@@ -105,7 +105,7 @@ const getPartyStyles = (party: string) => {
   if (lower.includes('conservative')) return { badge: 'bg-blue-600/20 text-blue-300 border-blue-500/40', dot: 'bg-blue-400' };
   if (lower.includes('labour')) return { badge: 'bg-red-600/20 text-red-300 border-red-500/40', dot: 'bg-red-400' };
   if (lower.includes('liberal') || lower.includes('whig')) return { badge: 'bg-amber-600/20 text-amber-300 border-amber-500/40', dot: 'bg-amber-400' };
-  if (lower.includes('tory')) return { badge: 'bg-sky-600/20 text-sky-300 border-sky-500/40', dot: 'bg-sky-400' };
+  if (lower.includes('tory') || lower.includes('peelite')) return { badge: 'bg-sky-600/20 text-sky-300 border-sky-500/40', dot: 'bg-sky-400' };
   return { badge: 'bg-slate-700 text-slate-300 border-slate-600', dot: 'bg-slate-400' };
 };
 

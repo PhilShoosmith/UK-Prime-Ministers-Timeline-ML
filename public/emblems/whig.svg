@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" role="img" aria-label="Whig Party Emblem">
+  <defs>
+    <linearGradient id="whigBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="50%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="whigGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+  </defs>
+  <path d="M12 14 H108 V72 C108 104 82 124 60 132 C38 124 12 104 12 72 Z" fill="url(#whigBg)" stroke="url(#whigGold)" stroke-width="6"/>
+  <path d="M22 24 H98 V71 C98 96 77 113 60 120 C43 113 22 96 22 71 Z" fill="none" stroke="#fef3c7" stroke-opacity="0.55" stroke-width="2"/>
+  <g fill="#fef3c7">
+    <path d="M60 36 L66 52 H83 L69 62 L74 78 L60 68 L46 78 L51 62 L37 52 H54 Z"/>
+    <rect x="34" y="88" width="52" height="5" rx="2.5" fill-opacity="0.85"/>
+    <text x="60" y="109" text-anchor="middle" font-family="Georgia, serif" font-size="14" font-weight="700" letter-spacing="1.5">WHIG</text>
+  </g>
+</svg>

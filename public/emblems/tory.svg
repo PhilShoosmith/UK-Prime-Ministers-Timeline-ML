@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" role="img" aria-label="Tory Party Emblem">
+  <defs>
+    <linearGradient id="toryBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#0c4a6e"/>
+    </linearGradient>
+    <linearGradient id="toryGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="100%" stop-color="#7dd3fc"/>
+    </linearGradient>
+  </defs>
+  <path d="M12 14 H108 V72 C108 104 82 124 60 132 C38 124 12 104 12 72 Z" fill="url(#toryBg)" stroke="url(#toryGold)" stroke-width="6"/>
+  <path d="M22 24 H98 V71 C98 96 77 113 60 120 C43 113 22 96 22 71 Z" fill="none" stroke="#bae6fd" stroke-opacity="0.45" stroke-width="2"/>
+  <g fill="#f0f9ff">
+    <path d="M36 70 L42 44 L54 56 L60 38 L66 56 L78 44 L84 70 Z"/>
+    <rect x="36" y="74" width="48" height="6" rx="3"/>
+    <text x="60" y="106" text-anchor="middle" font-family="Georgia, serif" font-size="14" font-weight="700" letter-spacing="1.5">TORY</text>
+  </g>
+</svg>

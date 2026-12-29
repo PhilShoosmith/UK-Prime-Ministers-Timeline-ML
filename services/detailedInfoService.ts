@@ -1,6 +1,6 @@
 import { PrimeMinister } from '../types';
 import { pmCareerTrees } from '../data/pmCareerTrees';
-import { POLITICAL_ERAS } from '../constants';
+import { getEraForTermStart } from '../constants';
 
 export interface GroundingSource {
   title: string;
@@ -69,6 +69,31 @@ export function getSourcesForPM(pm: PrimeMinister): GroundingSource[] {
     31: 'liz-truss',
     32: 'rishi-sunak',
     33: 'keir-starmer',
+    35: 'spencer-compton-1st-earl-of-wilmington',
+    36: 'henry-pelham',
+    37: 'thomas-pelham-holles-1st-duke-of-newcastle',
+    38: 'william-cavendish-duke-of-devonshire',
+    39: 'john-stuart-3rd-earl-of-bute',
+    40: 'george-grenville',
+    41: 'charles-watson-wentworth-2nd-marquess-of-rockingham',
+    42: 'augustus-henry-fitzroy-3rd-duke-of-grafton',
+    43: 'william-petty-2nd-earl-of-shelburne',
+    44: 'william-cavendish-bentinck-duke-of-portland',
+    45: 'henry-addington-1st-viscount-sidmouth',
+    46: 'william-wyndham-grenville-1st-baron-grenville',
+    47: 'george-canning',
+    48: 'frederick-robinson-viscount-goderich',
+    49: 'lord-john-russell-1st-earl-russell',
+    50: 'edward-smith-stanley-14th-earl-of-derby',
+    51: 'george-hamilton-gordon-earl-of-aberdeen',
+    52: 'archibald-primrose-5th-earl-of-rosebery',
+    53: 'arthur-james-balfour',
+    54: 'sir-henry-campbell-bannerman',
+    55: 'andrew-bonar-law',
+    56: 'stanley-baldwin',
+    57: 'james-ramsay-macdonald',
+    58: 'sir-anthony-eden',
+    59: 'sir-alec-douglas-home',
   };
 
   const govSlug = govSlugMap[pm.id];
@@ -175,12 +200,21 @@ const localizedPartyMap: Record<string, Record<Language, string>> = {
     ar: 'حزب التوري',
     hi: 'टोरी पार्टी',
   },
+  peelite: {
+    en: 'Peelite (Conservative Coalition)',
+    fr: 'Peelite',
+    ja: 'ピール派',
+    es: 'Peelita',
+    zh: '皮尔派',
+    ar: 'البيليون',
+    hi: 'पीलाइट',
+  },
 };
 
 export function getDetailedPMInfo(pm: PrimeMinister, language: string): DetailedPMContent {
   const lang = (language as Language) || 'en';
   const careerData = pmCareerTrees[pm.id];
-  const era = POLITICAL_ERAS.find(p => pm.termStart >= p.start && pm.termStart <= p.end);
+  const era = getEraForTermStart(pm.termStart);
   const rawEraName = era?.name || 'British Political History';
   const eraName = getLocalizedEraName(rawEraName, lang);
 

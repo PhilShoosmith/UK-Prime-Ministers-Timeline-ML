@@ -25,7 +25,7 @@ const getPartyBadgeStyle = (party?: string): string => {
   if (lower.includes('conservative')) return 'bg-blue-500/20 text-blue-300 border-blue-500/40';
   if (lower.includes('labour')) return 'bg-red-500/20 text-red-300 border-red-500/40';
   if (lower.includes('liberal') || lower.includes('whig')) return 'bg-amber-500/20 text-amber-300 border-amber-500/40';
-  if (lower.includes('tory')) return 'bg-sky-500/20 text-sky-300 border-sky-500/40';
+  if (lower.includes('tory') || lower.includes('peelite')) return 'bg-sky-500/20 text-sky-300 border-sky-500/40';
   return 'bg-slate-700 text-slate-300 border-slate-600';
 };
 

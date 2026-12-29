@@ -15,7 +15,7 @@ const getPartyStyles = (party: string): { hoverBorder: string } => {
   if (lowerCaseParty.includes('conservative')) return { hoverBorder: 'hover:border-blue-500' };
   if (lowerCaseParty.includes('labour')) return { hoverBorder: 'hover:border-red-500' };
   if (lowerCaseParty.includes('liberal') || lowerCaseParty.includes('whig')) return { hoverBorder: 'hover:border-amber-500' };
-  if (lowerCaseParty.includes('tory')) return { hoverBorder: 'hover:border-sky-500' };
+  if (lowerCaseParty.includes('tory') || lowerCaseParty.includes('peelite')) return { hoverBorder: 'hover:border-sky-500' };
   return { hoverBorder: 'hover:border-slate-600' };
 };
 
