@@ -8,6 +8,20 @@ import {
 } from './careerLocalizationData';
 import { careerNodeDescriptions } from './careerNodeDescriptions';
 import { tenureHighlightDescriptions } from './tenureHighlightDescriptions';
+import {
+  extraSchoolTranslations,
+  extraPriorOfficeTranslations,
+} from './careerEducationAndOfficesTranslations';
+import { completeRoleTranslations } from './careerRolesTranslations';
+import { completeInstitutionTranslations } from './careerInstitutionsTranslations';
+import { additionalCareerNodeDescriptions } from './careerAdditionalNodeDescriptions';
+import { completeHighlightTitleTranslations } from './careerHighlightTitlesTranslations';
+import { additionalHighlightDescriptionsA } from './careerAdditionalHighlightDescriptionsA';
+import { additionalHighlightDescriptionsB } from './careerAdditionalHighlightDescriptionsB';
+import {
+  completeRulerNameTranslations,
+  completeRulerTitleTranslations,
+} from './careerRulerTranslations';
 
 // Common Office & Role Translations
 const roleTranslations: Record<string, Record<Language, string>> = {
@@ -638,29 +652,113 @@ const eraNameTranslations: Record<string, Record<Language, string>> = {
 
 export function getLocalizedRole(role: string, lang: Language): string {
   if (lang === 'en') return role;
-  return roleTranslations[role]?.[lang] || extraRoleTranslations[role]?.[lang] || role;
+  return (
+    completeRoleTranslations[role]?.[lang] ||
+    roleTranslations[role]?.[lang] ||
+    extraRoleTranslations[role]?.[lang] ||
+    role
+  );
 }
 
 export function getLocalizedInstitution(inst: string | undefined, lang: Language): string {
   if (!inst) return '';
   if (lang === 'en') return inst;
-  return institutionTranslations[inst]?.[lang] || extraInstitutionTranslations[inst]?.[lang] || inst;
+  return (
+    completeInstitutionTranslations[inst]?.[lang] ||
+    institutionTranslations[inst]?.[lang] ||
+    extraInstitutionTranslations[inst]?.[lang] ||
+    inst
+  );
 }
 
 export function getLocalizedHighlightTitle(title: string, lang: Language): string {
   if (lang === 'en') return title;
-  return highlightTitleTranslations[title]?.[lang] || title;
+  return (
+    completeHighlightTitleTranslations[title]?.[lang] ||
+    highlightTitleTranslations[title]?.[lang] ||
+    title
+  );
 }
 
 export function getLocalizedSchool(school: string, lang: Language): string {
   if (lang === 'en') return school;
-  return schoolTranslations[school]?.[lang] || school;
+  return (
+    extraSchoolTranslations[school]?.[lang] ||
+    schoolTranslations[school]?.[lang] ||
+    school
+  );
 }
 
 export function getLocalizedPriorOffice(office: string | undefined, lang: Language): string {
   if (!office) return '';
   if (lang === 'en') return office;
-  return roleTranslations[office]?.[lang] || office;
+  return (
+    extraPriorOfficeTranslations[office]?.[lang] ||
+    completeRoleTranslations[office]?.[lang] ||
+    roleTranslations[office]?.[lang] ||
+    extraRoleTranslations[office]?.[lang] ||
+    office
+  );
+}
+
+export function getLocalizedDateSpan(span: string, lang: Language): string {
+  if (!span || lang === 'en') return span;
+
+  const exactDateSpans: Record<string, Record<Exclude<Language, 'en'>, string>> = {
+    'Pre-Independence': {
+      fr: "Avant l'indépendance",
+      ja: '独立前',
+      es: 'Pre-independencia',
+      zh: '独立前',
+      ar: 'قبل الاستقلال',
+      hi: 'स्वतंत्रता पूर्व',
+    },
+    '6–8 Sep 2022': {
+      fr: '6–8 sept. 2022',
+      ja: '2022年9月6日–8日',
+      es: '6–8 sep. 2022',
+      zh: '2022年9月6日–8日',
+      ar: '6–8 سبتمبر 2022',
+      hi: '6–8 सित. 2022',
+    },
+    '8 Sep 2022 – present': {
+      fr: '8 sept. 2022 – présent',
+      ja: '2022年9月8日–現在',
+      es: '8 sep. 2022 – presente',
+      zh: '2022年9月8日–至今',
+      ar: '8 سبتمبر 2022 – الحاضر',
+      hi: '8 सित. 2022 – वर्तमान',
+    },
+  };
+
+  if (exactDateSpans[span]?.[lang]) {
+    return exactDateSpans[span][lang];
+  }
+
+  const presentWord: Record<Exclude<Language, 'en'>, string> = {
+    fr: 'présent',
+    ja: '現在',
+    es: 'presente',
+    zh: '至今',
+    ar: 'الحاضر',
+    hi: 'वर्तमान',
+  };
+
+  const caretakerWord: Record<Exclude<Language, 'en'>, string> = {
+    fr: '(intérimaire)',
+    ja: '（暫定）',
+    es: '(interino)',
+    zh: '（看守）',
+    ar: '(تصريف أعمال)',
+    hi: '(कार्यवाहक)',
+  };
+
+  let result = span;
+  result = result.replace(/\s*\(caretaker\)/gi, () =>
+    lang === 'ja' || lang === 'zh' ? caretakerWord[lang] : ` ${caretakerWord[lang]}`
+  );
+  result = result.replace(/\bpresent\b/gi, presentWord[lang]);
+  return result;
 }
 
 export function getLocalizedYearsToNo10(yearsText: string | undefined, lang: Language): string {
@@ -678,6 +776,18 @@ export function getLocalizedYearsToNo10(yearsText: string | undefined, lang: Lan
       case 'zh': return `${num}年`;
       case 'ar': return `${num} سنة`;
       case 'hi': return `${num} वर्ष`;
+      default: return yearsText;
+    }
+  }
+
+  if (yearsText === '38 years (via legendary military command)') {
+    switch (lang) {
+      case 'fr': return '38 ans (via un commandement militaire légendaire)';
+      case 'ja': return '38年間（伝説的な軍司令官を経て）';
+      case 'es': return '38 años (mediante un legendario mando militar)';
+      case 'zh': return '38年（经由传奇军旅生涯）';
+      case 'ar': return '38 سنة (عبر قيادة عسكرية أسطورية)';
+      case 'hi': return '38 वर्ष (दिग्गज सैन्य कमान के माध्यम से)';
       default: return yearsText;
     }
   }
@@ -700,6 +810,10 @@ export function getLocalizedYearsToNo10(yearsText: string | undefined, lang: Lan
 export function getLocalizedRulerTitle(title: string | undefined, lang: Language): string {
   if (!title) return '';
   if (lang === 'en') return title;
+
+  if (completeRulerTitleTranslations[title]?.[lang]) {
+    return completeRulerTitleTranslations[title][lang]!;
+  }
   
   // Check exact match
   if (rulerTitleTranslations[title]?.[lang]) {
@@ -718,6 +832,10 @@ export function getLocalizedRulerTitle(title: string | undefined, lang: Language
 
 export function getLocalizedRulerName(name: string, lang: Language): string {
   if (lang === 'en') return name;
+
+  if (completeRulerNameTranslations[name]?.[lang]) {
+    return completeRulerNameTranslations[name][lang]!;
+  }
 
   const rulerNameMap: Record<string, Record<Language, string>> = {
     'British Colonial Era': {
@@ -1556,12 +1674,21 @@ export function getLocalizedPMName(name: string, lang: Language): string {
 
 export function getLocalizedNodeDescription(nodeId: string, originalDescription: string, lang: Language): string {
   if (lang === 'en') return originalDescription;
-  return careerNodeDescriptions[nodeId]?.[lang] || originalDescription;
+  return (
+    additionalCareerNodeDescriptions[nodeId]?.[lang] ||
+    careerNodeDescriptions[nodeId]?.[lang] ||
+    originalDescription
+  );
 }
 
 export function getLocalizedHighlightDescription(title: string, originalDescription: string, lang: Language): string {
   if (lang === 'en') return originalDescription;
-  return tenureHighlightDescriptions[title]?.[lang] || originalDescription;
+  return (
+    additionalHighlightDescriptionsA[title]?.[lang] ||
+    additionalHighlightDescriptionsB[title]?.[lang] ||
+    tenureHighlightDescriptions[title]?.[lang] ||
+    originalDescription
+  );
 }
 
 export function getLocalizedCareerData(careerData: PMCareerData, lang: Language): PMCareerData {
@@ -1572,6 +1699,7 @@ export function getLocalizedCareerData(careerData: PMCareerData, lang: Language)
       ...node,
       role: getLocalizedRole(node.role, lang),
       institutionOrDept: node.institutionOrDept ? getLocalizedInstitution(node.institutionOrDept, lang) : undefined,
+      years: getLocalizedDateSpan(node.years, lang),
       description: getLocalizedNodeDescription(node.id, node.description, lang),
     };
   });
@@ -1601,6 +1729,7 @@ export function getLocalizedTenureHighlights(highlights: PMTenureHighlights, lan
     ...ruler,
     name: getLocalizedRulerName(ruler.name, lang),
     roleTitle: getLocalizedRulerTitle(ruler.roleTitle, lang),
+    reignOrTerm: getLocalizedDateSpan(ruler.reignOrTerm, lang),
   });
 
   return {
@@ -1608,6 +1737,7 @@ export function getLocalizedTenureHighlights(highlights: PMTenureHighlights, lan
     highlights: highlights.highlights.map(item => ({
       ...item,
       title: getLocalizedHighlightTitle(item.title, lang),
+      yearOrSpan: item.yearOrSpan ? getLocalizedDateSpan(item.yearOrSpan, lang) : undefined,
       description: getLocalizedHighlightDescription(item.title, item.description, lang),
     })),
     contemporaries: {

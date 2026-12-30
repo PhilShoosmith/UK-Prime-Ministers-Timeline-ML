@@ -436,7 +436,7 @@ export const CareerTreeModal: React.FC<CareerTreeModalProps> = ({
                     >
                       <div className="flex items-center justify-between gap-2 mb-1.5">
                         <span className="text-xs font-mono font-semibold text-amber-300 bg-amber-950/60 border border-amber-500/30 px-2 py-0.5 rounded">
-                          {item.yearOrSpan || `Point ${idx + 1}`}
+                          {item.yearOrSpan || `#${idx + 1}`}
                         </span>
                         <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
                           {t('career.keyMilestone')}
