@@ -1,11 +1,14 @@
 {
-  "name": "UK PMs Timeline Game",
-  "short_name": "PMs Game",
-  "description": "A political guessing game about UK Prime Ministers.",
-  "start_url": ".",
+  "name": "UK PMs Timeline – British Prime Ministers Quiz",
+  "short_name": "UK PMs Timeline",
+  "description": "Test your knowledge of all 59 British Prime Ministers from 1721 to today across 3 quiz modes and 7 languages.",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["education", "games", "history"],
+  "start_url": "/",
   "display": "standalone",
-  "background_color": "#1e293b",
-  "theme_color": "#1e293b",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
   "icons": [
     {
       "src": "/icon-192x192.png",

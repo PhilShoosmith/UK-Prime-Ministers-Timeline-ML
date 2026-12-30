@@ -1,17 +1,195 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/icon-192x192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>UK PMs Timeline — British Prime Ministers Guessing Game</title>
-    <meta name="description" content="Test your knowledge of British Prime Ministers by placing them on the correct spot on the timeline based on when their term began. Score points for accuracy and see how well you know your political history!" />
-    <meta property="og:title" content="UK PMs Timeline — British Prime Ministers Guessing Game" />
-    <meta property="og:description" content="Test your knowledge of British Prime Ministers by placing them on the correct spot on the timeline based on when their term began. Score points for accuracy and see how well you know your political history!" />
+    <title>UK PMs Timeline – British Prime Ministers Quiz &amp; History</title>
+    <meta
+      name="description"
+      content="Test your knowledge of all 59 British Prime Ministers from 1721 to today. Play 3 quiz modes, explore career trees, and climb the global Hall of Fame."
+    />
+    <meta
+      name="keywords"
+      content="British Prime Ministers quiz, UK Prime Ministers timeline, UK history game, British politics trivia, Robert Walpole to Keir Starmer, Prime Ministers order game, Number 10 Downing Street history, educational history quiz"
+    />
+    <meta name="language" content="en" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="application-name" content="UK PMs Timeline" />
+    <meta name="apple-mobile-web-app-title" content="UK PMs Timeline" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <!-- Icons & Manifest -->
+    <link rel="icon" type="image/png" href="/icon-192x192.png" />
+    <link rel="apple-touch-icon" href="/icon-192x192.png" />
     <link rel="manifest" href="/manifest.json" />
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
+
+    <!-- Canonical & Multilingual hreflang Alternates (all 7 languages + x-default) -->
+    <link rel="canonical" href="https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/" />
+    <link rel="alternate" hreflang="en" href="https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/" />
+    <link rel="alternate" hreflang="fr" href="https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/?lang=fr" />
+    <link rel="alternate" hreflang="ja" href="https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/?lang=ja" />
+    <link rel="alternate" hreflang="es" href="https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/?lang=es" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/?lang=zh" />
+    <link rel="alternate" hreflang="ar" href="https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/?lang=ar" />
+    <link rel="alternate" hreflang="hi" href="https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/?lang=hi" />
+    <link rel="alternate" hreflang="x-default" href="https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/" />
+
+    <!-- OpenGraph Social Card -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="UK PMs Timeline" />
+    <meta property="og:title" content="UK PMs Timeline – British Prime Ministers Quiz &amp; History" />
+    <meta
+      property="og:description"
+      content="Test your knowledge of all 59 British Prime Ministers from 1721 to today. Play 3 quiz modes, explore career trees, and climb the global Hall of Fame."
+    />
+    <meta property="og:url" content="https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/" />
+    <meta property="og:image" content="https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/og-image.jpg" />
+    <meta property="og:image:secure_url" content="https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1376" />
+    <meta property="og:image:height" content="768" />
+    <meta
+      property="og:image:alt"
+      content="Palace of Westminster and Big Ben at dusk framed by a golden timeline arc representing British Prime Ministers from 1721 to today"
+    />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:locale:alternate" content="fr_FR" />
+    <meta property="og:locale:alternate" content="ja_JP" />
+    <meta property="og:locale:alternate" content="es_ES" />
+    <meta property="og:locale:alternate" content="zh_CN" />
+    <meta property="og:locale:alternate" content="ar_AR" />
+    <meta property="og:locale:alternate" content="hi_IN" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="UK PMs Timeline – British Prime Ministers Quiz &amp; History" />
+    <meta
+      name="twitter:description"
+      content="Test your knowledge of all 59 British Prime Ministers from 1721 to today. Play 3 quiz modes, explore career trees, and climb the global Hall of Fame."
+    />
+    <meta name="twitter:image" content="https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/og-image.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="Palace of Westminster and Big Ben at dusk framed by a golden timeline arc representing British Prime Ministers from 1721 to today"
+    />
+
+    <!-- Schema.org Structured Data (Multilingual JSON-LD) -->
+    <script type="application/ld+json" id="ukpm-seo-jsonld">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/#website",
+            "url": "https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/",
+            "name": "UK PMs Timeline",
+            "description": "Test your knowledge of all 59 British Prime Ministers from 1721 to today. Play 3 quiz modes, explore career trees, and climb the global Hall of Fame.",
+            "inLanguage": "en",
+            "availableLanguage": [
+              { "@type": "Language", "name": "English", "alternateName": "en" },
+              { "@type": "Language", "name": "Français", "alternateName": "fr" },
+              { "@type": "Language", "name": "日本語", "alternateName": "ja" },
+              { "@type": "Language", "name": "Español", "alternateName": "es" },
+              { "@type": "Language", "name": "简体中文", "alternateName": "zh-Hans" },
+              { "@type": "Language", "name": "العربية", "alternateName": "ar" },
+              { "@type": "Language", "name": "हिन्दी", "alternateName": "hi" }
+            ]
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/#webapp",
+            "name": "UK PMs Timeline",
+            "url": "https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/",
+            "applicationCategory": "EducationalApplication",
+            "applicationSubCategory": "History Quiz Game",
+            "operatingSystem": "All",
+            "browserRequirements": "Requires JavaScript. Modern web browser.",
+            "isAccessibleForFree": true,
+            "inLanguage": ["en", "fr", "ja", "es", "zh-Hans", "ar", "hi"],
+            "description": "Test your knowledge of all 59 British Prime Ministers from 1721 to today. Play 3 quiz modes, explore career trees, and climb the global Hall of Fame.",
+            "image": "https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/og-image.jpg",
+            "featureList": [
+              "All 59 British Prime Ministers from Robert Walpole (1721) to today",
+              "Three quiz modes: Guess the PM, Guess the Year, and Guess the Successor",
+              "Five historical era filters with tailored timers and tolerances",
+              "Interactive career timelines, tenure highlights, and contemporary world leaders",
+              "Global Hall of Fame leaderboard and local progress mastery tracking",
+              "Full localization across 7 languages with RTL Arabic support"
+            ],
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "GBP"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://ais-pre-la7lunp3atoxr4zkzmwjq2-79550221137.europe-west2.run.app/#faq",
+            "inLanguage": "en",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How many British Prime Ministers are included in UK PMs Timeline?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "The game features 59 British Prime Ministers spanning over 300 years from Sir Robert Walpole in 1721 through Keir Starmer and modern politics, complete with portraits, party badges, and historical context."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What quiz modes can I play?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Choose from three distinct challenges: Guess the PM from a historical fact, Guess the Year their term began on an interactive timeline, or Guess the Successor who took office next."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which languages does the app support?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Every screen, career timeline, tenure highlight, and historical leader profile is available in 7 languages: English, French, Japanese, Spanish, Chinese, Arabic, and Hindi."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is UK PMs Timeline free to play and track progress?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. It is completely free to play in any browser, tracks your era mastery and answer streaks locally, and includes a global Hall of Fame leaderboard for All Eras runs."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body class="bg-slate-900">
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:720px;margin:0 auto;padding:2rem;color:#e2e8f0;font-family:system-ui,sans-serif;line-height:1.6;">
+        <h1>UK PMs Timeline – British Prime Ministers Quiz &amp; History</h1>
+        <p>Test your knowledge of all 59 British Prime Ministers from Sir Robert Walpole (1721) to today across 3 interactive quiz modes, 5 historical eras, full career timelines, and a global Hall of Fame.</p>
+        <p>Available in 7 languages:
+          <a href="/">English</a> ·
+          <a href="/?lang=fr">Français</a> ·
+          <a href="/?lang=ja">日本語</a> ·
+          <a href="/?lang=es">Español</a> ·
+          <a href="/?lang=zh">简体中文</a> ·
+          <a href="/?lang=ar">العربية</a> ·
+          <a href="/?lang=hi">हिन्दी</a>
+        </p>
+        <p>Please enable JavaScript to play the interactive quiz.</p>
+      </main>
+    </noscript>
     <script type="module" src="/index.tsx"></script>
   </body>
 </html>

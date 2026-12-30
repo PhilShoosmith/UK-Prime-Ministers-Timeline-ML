@@ -24,6 +24,7 @@ import CareerTreeModal from './components/CareerTreeModal';
 import ProgressModal from './components/ProgressModal';
 import { useLanguage } from './contexts/LanguageContext';
 import { soundService } from './services/soundService';
+import { applySeoForLanguage } from './services/seoService';
 
 interface GroundingSource {
   uri: string;
@@ -80,6 +81,10 @@ const App: React.FC = () => {
   const [guessFeedback, setGuessFeedback] = useState<{ id?: number | string; isCorrect: boolean } | null>(null);
   const { t, language } = useLanguage();
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => soundService.isEnabled());
+
+  useEffect(() => {
+    applySeoForLanguage(language, gameState);
+  }, [language, gameState]);
 
   const handleToggleSound = useCallback(() => {
     const next = soundService.toggleSound();
@@ -454,8 +459,14 @@ const App: React.FC = () => {
           ? guessFeedback.isCorrect ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'
           : 'bg-blue-600 hover:bg-blue-700';
 
+        const isSuccessorMode = gameMode === 'pm';
+
         return (
-          <div className="w-full max-w-5xl mx-auto px-2 sm:px-4 pt-11 sm:pt-14 pb-1 sm:pb-2 flex flex-col items-center justify-center min-h-[calc(100vh-8px)]">
+          <div className={`w-full max-w-5xl mx-auto px-2 sm:px-4 flex flex-col items-center min-h-[calc(100vh-8px)] ${
+            isSuccessorMode
+              ? 'pt-14 sm:pt-16 pb-6 justify-start'
+              : 'pt-11 sm:pt-14 pb-1 sm:pb-2 justify-center'
+          }`}>
             <Scoreboard 
               score={score} 
               incorrect={(gameState === 'feedback' ? currentRound + 1 : currentRound) - score} 
@@ -467,9 +478,15 @@ const App: React.FC = () => {
               soundEnabled={soundEnabled}
               onToggleSound={handleToggleSound}
             />
-            <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-center gap-2 sm:gap-4 md:gap-6 my-auto">
+            <div className={`w-full flex flex-col items-center ${
+              isSuccessorMode
+                ? 'justify-start gap-3 sm:gap-4 mt-1 sm:mt-2'
+                : 'sm:flex-row sm:items-center sm:justify-center gap-2 sm:gap-4 md:gap-6 my-auto'
+            }`}>
               {(gameMode !== 'fact' || gameState !== 'playing') && (
-                <div className="w-full max-w-[190px] sm:max-w-[220px] mx-auto sm:mx-0 flex-shrink-0 animate-fade-in">
+                <div className={`w-full max-w-[190px] sm:max-w-[220px] flex-shrink-0 animate-fade-in ${
+                  isSuccessorMode ? 'mx-auto' : 'mx-auto sm:mx-0'
+                }`}>
                   <PrimeMinisterCard 
                     primeMinister={currentPM} 
                     showTerm={gameState === 'feedback' || isAdmin} 
@@ -482,7 +499,13 @@ const App: React.FC = () => {
                 </div>
               )}
 
-              <div className={`w-full ${gameMode === 'fact' && gameState === 'playing' ? 'max-w-xl mx-auto' : 'sm:max-w-md md:max-w-lg'}`}>
+              <div className={`w-full ${
+                gameMode === 'fact' && gameState === 'playing'
+                  ? 'max-w-xl mx-auto'
+                  : isSuccessorMode
+                    ? 'max-w-md sm:max-w-lg mx-auto min-h-[240px] sm:min-h-[260px]'
+                    : 'sm:max-w-md md:max-w-lg'
+              }`}>
                 {gameState === 'feedback' && lastGuess ? (
                   <Feedback lastGuess={lastGuess} onNext={nextRound} isLastRound={currentRound + 1 >= totalRounds} primeMinister={currentPM} onLearnMore={handleLearnMore} onShowCareerTree={handleShowCareerTree} allPMs={allPMsData} onStop={() => setGameState('start')} />
                 ) : (

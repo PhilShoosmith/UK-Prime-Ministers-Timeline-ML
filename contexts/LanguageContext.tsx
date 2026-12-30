@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { Language, translations } from '../translations';
+import { applySeoForLanguage, SUPPORTED_LANGUAGES } from '../services/seoService';
 
 interface LanguageContextType {
   language: Language;
@@ -10,18 +11,42 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<Language>(() => {
-    try {
-      const saved = localStorage.getItem('ukpm_language') as Language;
-      if (saved && translations[saved]) {
-        return saved;
+function isSupportedLanguage(value: string | null | undefined): value is Language {
+  return !!value && SUPPORTED_LANGUAGES.includes(value as Language);
+}
+
+function getInitialLanguage(): Language {
+  try {
+    // 1. Explicit URL query parameter (?lang=fr) takes highest priority for SEO & deep links
+    if (typeof window !== 'undefined' && window.location?.search) {
+      const params = new URLSearchParams(window.location.search);
+      const urlLang = params.get('lang')?.toLowerCase().split('-')[0];
+      if (isSupportedLanguage(urlLang)) {
+        return urlLang;
       }
-    } catch {
-      // ignore
     }
-    return 'en';
-  });
+
+    // 2. Saved user preference
+    const saved = localStorage.getItem('ukpm_language');
+    if (isSupportedLanguage(saved)) {
+      return saved;
+    }
+
+    // 3. Browser preferred language prefix
+    if (typeof navigator !== 'undefined' && navigator.language) {
+      const browserPrefix = navigator.language.toLowerCase().split('-')[0];
+      if (isSupportedLanguage(browserPrefix)) {
+        return browserPrefix;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return 'en';
+}
+
+export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [language, setLanguageState] = useState<Language>(getInitialLanguage);
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
@@ -30,11 +55,23 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
     } catch {
       // ignore
     }
+    try {
+      if (typeof window !== 'undefined' && window.history?.replaceState) {
+        const url = new URL(window.location.href);
+        if (lang === 'en') {
+          url.searchParams.delete('lang');
+        } else {
+          url.searchParams.set('lang', lang);
+        }
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      // ignore
+    }
   };
 
   useEffect(() => {
-    document.documentElement.lang = language;
-    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+    applySeoForLanguage(language);
   }, [language]);
 
   const t = (key: keyof typeof translations['en']) => {

@@ -147,7 +147,7 @@ const NextPMGuesser: React.FC<NextPMGuesserProps> = ({ pms, onSubmit, disabled, 
         </div>
         
         {isOpen && !disabled && !feedback && (
-          <div className="absolute z-50 w-full mt-1 bg-slate-800 border border-slate-600 rounded-lg shadow-xl max-h-36 sm:max-h-48 overflow-y-auto overflow-x-hidden">
+          <div className="absolute z-50 w-full mt-1 bg-slate-800 border border-slate-600 rounded-lg shadow-xl max-h-48 sm:max-h-56 overflow-y-auto overflow-x-hidden">
             {filteredPMs.length > 0 ? (
               <ul id="next-pm-listbox" role="listbox" className="py-1">
                 {filteredPMs.map(({ pm, displayName }, idx) => (
