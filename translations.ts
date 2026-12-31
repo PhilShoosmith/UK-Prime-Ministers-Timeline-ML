@@ -106,6 +106,7 @@ export const translations = {
     // Feedback
     'feedback.correct': 'Correct!',
     'feedback.incorrect': 'Incorrect!',
+    'feedback.notQuite': 'Not Quite!',
     'feedback.timeout': 'Time\'s Up!',
     'feedback.theAnswerWas': 'The correct answer was',
     'feedback.nextRound': 'Next Round',
@@ -417,6 +418,7 @@ export const translations = {
     // Feedback
     'feedback.correct': 'Correct !',
     'feedback.incorrect': 'Incorrect !',
+    'feedback.notQuite': 'Pas tout à fait !',
     'feedback.timeout': 'Temps Écoulé !',
     'feedback.theAnswerWas': 'La bonne réponse était',
     'feedback.nextRound': 'Manche Suivante',
@@ -728,6 +730,7 @@ export const translations = {
     // Feedback
     'feedback.correct': '正解！',
     'feedback.incorrect': '不正解！',
+    'feedback.notQuite': '惜しい！',
     'feedback.timeout': '時間切れ！',
     'feedback.theAnswerWas': '正解は',
     'feedback.nextRound': '次のラウンド',
@@ -1039,6 +1042,7 @@ export const translations = {
     // Feedback
     'feedback.correct': '¡Correcto!',
     'feedback.incorrect': '¡Incorrecto!',
+    'feedback.notQuite': '¡Casi!',
     'feedback.timeout': '¡Se Acabó el Tiempo!',
     'feedback.theAnswerWas': 'La respuesta correcta era',
     'feedback.nextRound': 'Siguiente Ronda',
@@ -1350,6 +1354,7 @@ export const translations = {
     // Feedback
     'feedback.correct': '正确！',
     'feedback.incorrect': '错误！',
+    'feedback.notQuite': '差一点！',
     'feedback.timeout': '时间到！',
     'feedback.theAnswerWas': '正确答案是',
     'feedback.nextRound': '下一回合',
@@ -1661,6 +1666,7 @@ export const translations = {
     // Feedback
     'feedback.correct': 'صحيح!',
     'feedback.incorrect': 'غير صحيح!',
+    'feedback.notQuite': 'ليس تماماً!',
     'feedback.timeout': 'انتهى الوقت!',
     'feedback.theAnswerWas': 'الإجابة الصحيحة كانت',
     'feedback.nextRound': 'الجولة التالية',
@@ -1972,6 +1978,7 @@ export const translations = {
     // Feedback
     'feedback.correct': 'सही!',
     'feedback.incorrect': 'गलत!',
+    'feedback.notQuite': 'थोड़ा चूक गए!',
     'feedback.timeout': 'समय समाप्त!',
     'feedback.theAnswerWas': 'सही उत्तर था',
     'feedback.nextRound': 'अगला राउंड',

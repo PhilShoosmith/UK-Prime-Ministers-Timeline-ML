@@ -14,9 +14,10 @@ interface FeedbackProps {
   onLearnMore: (primeMinister: PrimeMinister) => void;
   onShowCareerTree?: (primeMinister: PrimeMinister) => void;
   onStop: () => void;
+  expanded?: boolean;
 }
 
-const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, isLastRound = false, primeMinister, onLearnMore, onShowCareerTree, allPMs, onStop }) => {
+const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, isLastRound = false, primeMinister, onLearnMore, onShowCareerTree, allPMs, onStop, expanded = false }) => {
   const { t, language } = useLanguage();
   const nextButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -49,7 +50,7 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, isLastRound = fa
       }
       return (
         <div>
-          <h3 className="text-base sm:text-xl font-bold text-red-400 mb-0.5 sm:mb-1">{t('feedback.incorrect')}</h3>
+          <h3 className="text-base sm:text-xl font-bold text-red-400 mb-0.5 sm:mb-1">{t('feedback.notQuite')}</h3>
           <p className="text-xs sm:text-sm text-slate-300">
             {t('feedback.guessedYearBut').replace('{guessedYear}', guessedYear?.toString() || '')}<span className="font-bold text-white">{correctYear}</span>.
           </p>
@@ -86,7 +87,7 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, isLastRound = fa
       }
       return (
         <div>
-          <h3 className="text-base sm:text-xl font-bold text-red-400 mb-0.5 sm:mb-1">{t('feedback.incorrect')}</h3>
+          <h3 className="text-base sm:text-xl font-bold text-red-400 mb-0.5 sm:mb-1">{t('feedback.notQuite')}</h3>
           <p className="text-xs sm:text-sm text-slate-300">
             {t('feedback.guessedPMButSuccessor').replace('{guessedPM}', guessedName)}<span className="font-bold text-white">{correctName}</span>.
           </p>
@@ -123,7 +124,7 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, isLastRound = fa
       }
       return (
         <div>
-          <h3 className="text-base sm:text-xl font-bold text-red-400 mb-0.5 sm:mb-1">{t('feedback.incorrect')}</h3>
+          <h3 className="text-base sm:text-xl font-bold text-red-400 mb-0.5 sm:mb-1">{t('feedback.notQuite')}</h3>
           <p className="text-xs sm:text-sm text-slate-300">
             {t('feedback.guessedPMButAnswer').replace('{guessedPM}', guessedName)}<span className="font-bold text-white">{correctName}</span>.
           </p>
@@ -135,27 +136,27 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, isLastRound = fa
   };
 
   return (
-    <div className="w-full mx-auto p-2 sm:p-3.5 bg-slate-800/90 backdrop-blur-sm rounded-lg sm:rounded-xl shadow-xl border border-slate-700/80 text-center animate-fade-in-up">
+    <div className={`w-full mx-auto ${expanded ? 'p-3.5 sm:p-5 rounded-xl sm:rounded-2xl' : 'p-2 sm:p-3.5 rounded-lg sm:rounded-xl'} bg-slate-800/90 backdrop-blur-sm shadow-xl border border-slate-700/80 text-center animate-fade-in-up`}>
       {renderFeedbackContent()}
 
-      <div className="mt-1.5 sm:mt-2.5 p-2 sm:p-2.5 bg-slate-900/60 border border-slate-700/70 rounded-md sm:rounded-lg text-left">
-        <p className="text-[11px] sm:text-xs text-slate-300 leading-snug line-clamp-3 sm:line-clamp-4">
+      <div className={`${expanded ? 'mt-3 sm:mt-4 p-3 sm:p-3.5' : 'mt-1.5 sm:mt-2.5 p-2 sm:p-2.5'} bg-slate-900/60 border border-slate-700/70 rounded-md sm:rounded-lg text-left`}>
+        <p className={`${expanded ? 'text-xs sm:text-sm leading-relaxed' : 'text-[11px] sm:text-xs leading-snug line-clamp-3 sm:line-clamp-4'} text-slate-300`}>
           <span className="font-bold text-amber-400">{t('feedback.didYouKnow')}</span> {language === 'hi' && primeMinister.contextHi ? primeMinister.contextHi : (language === 'ar' && primeMinister.contextAr ? primeMinister.contextAr : (language === 'zh' && primeMinister.contextZh ? primeMinister.contextZh : (language === 'es' && primeMinister.contextEs ? primeMinister.contextEs : (language === 'ja' && primeMinister.contextJa ? primeMinister.contextJa : (language === 'fr' && primeMinister.contextFr ? primeMinister.contextFr : primeMinister.context)))))}
         </p>
       </div>
 
-      <div className="mt-2 sm:mt-3 grid grid-cols-2 gap-1.5 sm:gap-2">
+      <div className={`${expanded ? 'mt-3.5 sm:mt-4 gap-2 sm:gap-2.5' : 'mt-2 sm:mt-3 gap-1.5 sm:gap-2'} grid grid-cols-2`}>
         <button
           ref={nextButtonRef}
           type="button"
           onClick={onNext}
-          className="w-full px-2.5 sm:px-4 py-1.5 sm:py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-md sm:rounded-lg transition-colors shadow focus:outline-none focus:ring-2 focus:ring-blue-400 text-[11px] sm:text-xs md:text-sm flex items-center justify-center gap-1"
+          className={`w-full ${expanded ? 'px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm' : 'px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs md:text-sm'} bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-md sm:rounded-lg transition-colors shadow focus:outline-none focus:ring-2 focus:ring-blue-400 flex items-center justify-center gap-1.5`}
         >
           <span>{isLastRound ? t('feedback.seeResults') : t('feedback.nextRound')}</span>
         </button>
         <button
           onClick={() => onLearnMore(primeMinister)}
-          className="w-full px-2.5 sm:px-4 py-1.5 sm:py-2 bg-green-500 hover:bg-green-600 text-black font-bold rounded-md sm:rounded-lg transition-colors shadow focus:outline-none focus:ring-2 focus:ring-green-500/50 flex items-center justify-center gap-1 text-[11px] sm:text-xs md:text-sm"
+          className={`w-full ${expanded ? 'px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm' : 'px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs md:text-sm'} bg-green-500 hover:bg-green-600 text-black font-bold rounded-md sm:rounded-lg transition-colors shadow focus:outline-none focus:ring-2 focus:ring-green-500/50 flex items-center justify-center gap-1.5`}
           aria-label={`${t('rag.title')}: ${getLocalizedPMName(primeMinister.name, language)}`}
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 sm:h-4 sm:w-4 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
@@ -166,7 +167,7 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, isLastRound = fa
         {onShowCareerTree && (
           <button
             onClick={() => onShowCareerTree(primeMinister)}
-            className="w-full px-2.5 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold rounded-md sm:rounded-lg transition-colors shadow focus:outline-none focus:ring-2 focus:ring-amber-500/50 flex items-center justify-center gap-1 text-[11px] sm:text-xs md:text-sm"
+            className={`w-full ${expanded ? 'px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm' : 'px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs md:text-sm'} bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold rounded-md sm:rounded-lg transition-colors shadow focus:outline-none focus:ring-2 focus:ring-amber-500/50 flex items-center justify-center gap-1.5`}
             aria-label={`${t('career.careerTreeBtn')}: ${getLocalizedPMName(primeMinister.name, language)}`}
           >
             <Crown className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-slate-950 flex-shrink-0" />
@@ -175,7 +176,7 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, isLastRound = fa
         )}
         <button
           onClick={onStop}
-          className="w-full px-2.5 sm:px-4 py-1.5 sm:py-2 bg-red-700 hover:bg-red-800 text-white font-semibold rounded-md sm:rounded-lg transition-colors shadow focus:outline-none focus:ring-2 focus:ring-red-500/50 flex items-center justify-center gap-1 text-[11px] sm:text-xs md:text-sm"
+          className={`w-full ${expanded ? 'px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm' : 'px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs md:text-sm'} bg-red-700 hover:bg-red-800 text-white font-semibold rounded-md sm:rounded-lg transition-colors shadow focus:outline-none focus:ring-2 focus:ring-red-500/50 flex items-center justify-center gap-1.5`}
           aria-label={t('feedback.stopGame')}
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 sm:h-4 sm:w-4 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">

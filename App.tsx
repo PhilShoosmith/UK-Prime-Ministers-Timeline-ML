@@ -462,9 +462,9 @@ const App: React.FC = () => {
         const isSuccessorMode = gameMode === 'pm';
 
         return (
-          <div className={`w-full max-w-5xl mx-auto px-2 sm:px-4 flex flex-col items-center min-h-[calc(100vh-8px)] ${
+          <div className={`w-full max-w-5xl mx-auto px-3 sm:px-4 flex flex-col items-center min-h-[calc(100vh-8px)] ${
             isSuccessorMode
-              ? 'pt-14 sm:pt-16 pb-6 justify-start'
+              ? 'pt-14 sm:pt-16 pb-8 justify-start'
               : 'pt-11 sm:pt-14 pb-1 sm:pb-2 justify-center'
           }`}>
             <Scoreboard 
@@ -480,12 +480,14 @@ const App: React.FC = () => {
             />
             <div className={`w-full flex flex-col items-center ${
               isSuccessorMode
-                ? 'justify-start gap-3 sm:gap-4 mt-1 sm:mt-2'
+                ? 'justify-start gap-3.5 sm:gap-5 mt-1 sm:mt-2'
                 : 'sm:flex-row sm:items-center sm:justify-center gap-2 sm:gap-4 md:gap-6 my-auto'
             }`}>
               {(gameMode !== 'fact' || gameState !== 'playing') && (
-                <div className={`w-full max-w-[190px] sm:max-w-[220px] flex-shrink-0 animate-fade-in ${
-                  isSuccessorMode ? 'mx-auto' : 'mx-auto sm:mx-0'
+                <div className={`w-full flex-shrink-0 animate-fade-in ${
+                  isSuccessorMode
+                    ? 'max-w-[235px] sm:max-w-[270px] md:max-w-[290px] mx-auto'
+                    : 'max-w-[190px] sm:max-w-[220px] mx-auto sm:mx-0'
                 }`}>
                   <PrimeMinisterCard 
                     primeMinister={currentPM} 
@@ -493,7 +495,8 @@ const App: React.FC = () => {
                     isAdmin={isAdmin} 
                     onShowCareerTree={gameState === 'feedback' ? handleShowCareerTree : undefined} 
                     onLearnMore={gameState === 'feedback' ? handleLearnMore : undefined} 
-                    compact={true}
+                    compact={!isSuccessorMode}
+                    featured={isSuccessorMode}
                     showButtons={gameState !== 'feedback'}
                   />
                 </div>
@@ -503,13 +506,23 @@ const App: React.FC = () => {
                 gameMode === 'fact' && gameState === 'playing'
                   ? 'max-w-xl mx-auto'
                   : isSuccessorMode
-                    ? 'max-w-md sm:max-w-lg mx-auto min-h-[240px] sm:min-h-[260px]'
+                    ? 'max-w-md sm:max-w-xl mx-auto min-h-[260px] sm:min-h-[290px]'
                     : 'sm:max-w-md md:max-w-lg'
               }`}>
                 {gameState === 'feedback' && lastGuess ? (
-                  <Feedback lastGuess={lastGuess} onNext={nextRound} isLastRound={currentRound + 1 >= totalRounds} primeMinister={currentPM} onLearnMore={handleLearnMore} onShowCareerTree={handleShowCareerTree} allPMs={allPMsData} onStop={() => setGameState('start')} />
+                  <Feedback
+                    lastGuess={lastGuess}
+                    onNext={nextRound}
+                    isLastRound={currentRound + 1 >= totalRounds}
+                    primeMinister={currentPM}
+                    onLearnMore={handleLearnMore}
+                    onShowCareerTree={handleShowCareerTree}
+                    allPMs={allPMsData}
+                    onStop={() => setGameState('start')}
+                    expanded={isSuccessorMode}
+                  />
                 ) : (
-                   <div className="p-2 sm:p-3.5 bg-slate-800/60 rounded-xl border border-slate-700/60 animate-fade-in-up">
+                   <div className={`${isSuccessorMode ? 'p-3 sm:p-4' : 'p-2 sm:p-3.5'} bg-slate-800/60 rounded-xl border border-slate-700/60 animate-fade-in-up`}>
                     {gameMode === 'year' ? (
                         <form onSubmit={(e) => { e.preventDefault(); const parsed = parseInt(typedYear, 10); if (!Number.isNaN(parsed)) handleYearGuess(parsed); }} className="flex flex-row items-center gap-2 w-full">
                             <input

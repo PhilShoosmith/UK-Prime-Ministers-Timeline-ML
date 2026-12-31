@@ -14,6 +14,7 @@ interface PrimeMinisterCardProps {
   onShowCareerTree?: (pm: PrimeMinister) => void;
   onLearnMore?: (pm: PrimeMinister) => void;
   compact?: boolean;
+  featured?: boolean;
   showButtons?: boolean;
 }
 
@@ -43,6 +44,7 @@ const PrimeMinisterCard: React.FC<PrimeMinisterCardProps> = ({
   onShowCareerTree, 
   onLearnMore, 
   compact,
+  featured,
   showButtons = true
 }) => {
   const { t, language } = useLanguage();
@@ -100,18 +102,36 @@ const PrimeMinisterCard: React.FC<PrimeMinisterCardProps> = ({
     }
   };
 
+  const cardSizeClass = featured
+    ? 'rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 max-w-[235px] sm:max-w-[270px] md:max-w-[290px]'
+    : compact
+      ? 'rounded-lg sm:rounded-xl p-1.5 sm:p-2.5 max-w-[190px] sm:max-w-[220px]'
+      : 'rounded-xl sm:rounded-2xl p-3 sm:p-6 max-w-[250px] sm:max-w-sm';
+
+  const framePaddingClass = featured
+    ? 'p-1.5 mb-2'
+    : compact
+      ? 'p-1 mb-1'
+      : 'p-1.5 sm:p-2 mb-2 sm:mb-4';
+
+  const portraitSizeClass = featured
+    ? 'h-32 sm:h-40 md:h-44 w-auto aspect-[3/4] max-w-full'
+    : compact
+      ? 'h-20 sm:h-24 md:h-28 w-auto aspect-[3/4] max-w-full'
+      : 'h-28 sm:h-auto sm:aspect-[3/4] w-auto sm:w-full';
+
   return (
     <div 
       onClick={() => onLearnMore?.(primeMinister)}
       onKeyDown={handleCardKeyDown}
       tabIndex={onLearnMore ? 0 : undefined}
-      className={`bg-slate-800 ${compact ? 'rounded-lg sm:rounded-xl p-1.5 sm:p-2.5 max-w-[190px] sm:max-w-[220px]' : 'rounded-xl sm:rounded-2xl p-3 sm:p-6 max-w-[250px] sm:max-w-sm'} shadow-lg sm:shadow-xl border border-slate-700 flex flex-col items-center w-full transform transition-all duration-300 hover:scale-105 ${styles.cardHover} ${onLearnMore ? 'cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400' : ''}`}
+      className={`bg-slate-800 ${cardSizeClass} shadow-lg sm:shadow-xl border border-slate-700 flex flex-col items-center w-full transform transition-all duration-300 hover:scale-105 ${styles.cardHover} ${onLearnMore ? 'cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400' : ''}`}
       role={onLearnMore ? "button" : undefined}
       aria-label={onLearnMore ? `${t('rag.title')}: ${localizedName}` : undefined}
     >
-      <div className={`bg-gradient-to-br from-gray-700 via-gray-800 to-black ${compact ? 'p-1 mb-1' : 'p-1.5 sm:p-2 mb-2 sm:mb-4'} rounded-lg shadow-lg w-full flex items-center justify-center`}>
+      <div className={`bg-gradient-to-br from-gray-700 via-gray-800 to-black ${framePaddingClass} rounded-lg shadow-lg w-full flex items-center justify-center`}>
         <div 
-          className={`relative ${compact ? 'h-20 sm:h-24 md:h-28 w-auto aspect-[3/4] max-w-full' : 'h-28 sm:h-auto sm:aspect-[3/4] w-auto sm:w-full'} rounded-md overflow-hidden bg-slate-700 flex items-center justify-center shadow-inner`}
+          className={`relative ${portraitSizeClass} rounded-md overflow-hidden bg-slate-700 flex items-center justify-center shadow-inner`}
         >
           {displayImageUrl ? (
             <img 
@@ -156,15 +176,15 @@ const PrimeMinisterCard: React.FC<PrimeMinisterCardProps> = ({
       <div 
         className="text-center w-full"
       >
-        <h2 className={`${compact ? 'text-xs sm:text-sm font-bold' : 'text-lg sm:text-3xl md:text-4xl font-bold'} text-center text-white pointer-events-none leading-tight truncate px-1`}>{name}</h2>
-        <div className={`${compact ? 'text-[9px] sm:text-[11px] mt-0.5 px-1.5 py-0.5' : 'text-xs sm:text-md mt-1 sm:mt-2 px-2.5 sm:px-3 py-0.5 sm:py-1'} font-semibold rounded-full inline-flex items-center gap-1 ${styles.badge} pointer-events-none`}>
+        <h2 className={`${featured ? 'text-base sm:text-xl font-bold' : compact ? 'text-xs sm:text-sm font-bold' : 'text-lg sm:text-3xl md:text-4xl font-bold'} text-center text-white pointer-events-none leading-tight truncate px-1`}>{name}</h2>
+        <div className={`${featured ? 'text-[11px] sm:text-xs mt-1 px-2.5 py-0.5' : compact ? 'text-[9px] sm:text-[11px] mt-0.5 px-1.5 py-0.5' : 'text-xs sm:text-md mt-1 sm:mt-2 px-2.5 sm:px-3 py-0.5 sm:py-1'} font-semibold rounded-full inline-flex items-center gap-1 ${styles.badge} pointer-events-none`}>
           <span>{t(`party.${party.toLowerCase()}`) || party}</span>
         </div>
       </div>
       
       {showTerm && (
         <>
-          <p className={`${compact ? 'text-[9px] sm:text-[11px] mt-0.5' : 'text-xs sm:text-md mt-1 sm:mt-2'} text-amber-300/80 font-mono text-center`}>
+          <p className={`${featured ? 'text-[11px] sm:text-xs mt-1' : compact ? 'text-[9px] sm:text-[11px] mt-0.5' : 'text-xs sm:text-md mt-1 sm:mt-2'} text-amber-300/80 font-mono text-center`}>
             {termStart} – {termEndDisplay} ({durationDisplay})
           </p>
           {showButtons && (
@@ -202,17 +222,17 @@ const PrimeMinisterCard: React.FC<PrimeMinisterCardProps> = ({
         </>
       )}
 
-      <div className={`${compact ? 'hidden md:flex mt-1 pt-1' : 'mt-2 sm:mt-6 pt-2 sm:pt-6 flex'} w-full border-t border-slate-700/50 flex-col items-center`}>
+      <div className={`${featured ? 'hidden sm:flex mt-2 pt-1.5' : compact ? 'hidden md:flex mt-1 pt-1' : 'mt-2 sm:mt-6 pt-2 sm:pt-6 flex'} w-full border-t border-slate-700/50 flex-col items-center`}>
         <div className="flex items-center justify-center gap-1.5">
-            <svg xmlns="http://www.w3.org/2000/svg" className={`${compact ? 'h-3 w-3' : 'h-5 w-5 sm:h-8 sm:w-8'} text-slate-500 animate-rise-up`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" className={`${featured ? 'h-3.5 w-3.5' : compact ? 'h-3 w-3' : 'h-5 w-5 sm:h-8 sm:w-8'} text-slate-500 animate-rise-up`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
             </svg>
             <CoatOfArms
-                className={compact ? "w-6 h-8" : "w-10 h-12 sm:w-16 sm:h-20"}
+                className={featured ? "w-7 h-9" : compact ? "w-6 h-8" : "w-10 h-12 sm:w-16 sm:h-20"}
                 imageUrl={primeMinister.coatOfArmsUrl}
                 isAdmin={isAdmin}
             />
-            <svg xmlns="http://www.w3.org/2000/svg" className={`${compact ? 'h-3 w-3' : 'h-5 w-5 sm:h-8 sm:w-8'} text-slate-500 animate-rise-up animation-delay-200`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" className={`${featured ? 'h-3.5 w-3.5' : compact ? 'h-3 w-3' : 'h-5 w-5 sm:h-8 sm:w-8'} text-slate-500 animate-rise-up animation-delay-200`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
             </svg>
         </div>
